@@ -17,10 +17,114 @@ const id = (prefix) => prefix + Math.random().toString(36).slice(2, 12)
 
 const usage = (llm, vm) => ({ llmCredits: llm, imageCredits: 0, vmCredits: vm, totalCredits: llm + vm })
 
+const projects = [
+  {
+    id: 'proj_mock_ledger',
+    name: 'Ledger',
+    description: 'Invoice OCR and the finance surface around it.',
+    code: 'LED',
+    visibility: 'org',
+    repos: [{ fullName: 'acme/ledger-web', defaultBranch: 'main' }, { fullName: 'acme/ledger-ocr', defaultBranch: 'main' }],
+    createdAt: now(),
+    updatedAt: now(),
+  },
+  {
+    id: 'proj_mock_atlas',
+    name: 'Atlas',
+    description: 'Trail maps for hikers.',
+    code: 'ATL',
+    visibility: 'private',
+    repos: [{ fullName: 'acme/atlas-app', defaultBranch: 'main' }],
+    createdAt: now(),
+    updatedAt: now(),
+  },
+]
+
+const automations = [
+  {
+    id: 'auto_mock_standup',
+    projectId: 'proj_mock_ledger',
+    name: 'Morning standup',
+    description: 'Summarises yesterday across every build.',
+    prompt: 'Review yesterday. Report what shipped, what is blocked, and total spend by thread.',
+    triggers: [{ type: 'schedule', cron: '0 8 * * *', timezone: 'Asia/Singapore' }],
+  },
+]
+
+const subagents = {
+  jam_mock_ledger: [
+    {
+      id: 'sub_mock_1',
+      threadId: 'jam_mock_ledger',
+      parentId: 'jam_mock_ledger',
+      subagentPath: '1',
+      taskPath: '1',
+      title: 'Parser tests',
+      status: 'working',
+      archived: false,
+      usage: usage(640, 90),
+      createdAt: now(),
+      updatedAt: now(),
+      lastActivityAt: now(),
+    },
+    {
+      id: 'sub_mock_2',
+      threadId: 'jam_mock_ledger',
+      parentId: 'jam_mock_ledger',
+      subagentPath: '2',
+      taskPath: '2',
+      title: 'CSV export',
+      status: 'done',
+      archived: false,
+      usage: usage(310, 60),
+      createdAt: now(),
+      updatedAt: now(),
+      lastActivityAt: now(),
+    },
+  ],
+}
+
+const subagentMessages = {
+  sub_mock_1: [
+    { id: 'subm_1', source: 'user', text: 'Write tests for the invoice parser, including the malformed total row.', createdAt: now() },
+    { id: 'subm_2', source: 'assistant', text: 'Added 14 tests; 12 pass, 2 reveal that totals with a trailing dash parse as zero.', createdAt: now() },
+  ],
+  sub_mock_2: [
+    { id: 'subm_3', source: 'user', text: 'Export line items to CSV with a stable column order.', createdAt: now() },
+    { id: 'subm_4', source: 'assistant', text: 'CSV export is done and covered by a round-trip test.', createdAt: now() },
+  ],
+}
+
+const attachments = {
+  jam_mock_ledger: [
+    {
+      id: 'file_mock_invoice',
+      name: 'invoice-sample.pdf',
+      mediaType: 'application/pdf',
+      sizeBytes: 184_320,
+      title: 'Sample invoice used to prove the parser',
+      messageId: '01JLEDGER0000000002',
+      source: 'user',
+      createdAt: now(),
+    },
+    {
+      id: 'file_mock_shot',
+      name: 'upload-flow.png',
+      mediaType: 'image/png',
+      sizeBytes: 92_140,
+      messageId: 'live-jam_mock_ledger',
+      source: 'assistant',
+      createdAt: now(),
+    },
+  ],
+}
+
+const uploads = new Map()
+
 const threads = [
   {
     id: 'jam_mock_ledger',
-    projectId: null,
+    projectId: 'proj_mock_ledger',
     title: 'Ledger — invoice OCR',
     status: 'working',
     archived: false,
@@ -33,7 +137,7 @@ const threads = [
   },
   {
     id: 'jam_mock_atlas',
-    projectId: null,
+    projectId: 'proj_mock_atlas',
     title: 'Atlas — maps for hikers',
     status: 'idle',
     archived: false,
@@ -303,6 +407,75 @@ const server = createServer(async (req, res) => {
       })),
       images: [],
     })
+  }
+
+  if (path === '/projects') return json(res, 200, { items: projects })
+  if (path === '/automations' && method === 'GET') return json(res, 200, { items: automations, cursor: null })
+  if (path === '/automations' && method === 'POST') {
+    const body = await readBody(req)
+    const automation = {
+      id: id('auto_mock_'),
+      projectId: body.projectId,
+      name: body.name,
+      description: body.description ?? null,
+      prompt: body.prompt,
+      triggers: body.triggers ?? [],
+    }
+    automations.unshift(automation)
+    return json(res, 200, automation)
+  }
+
+  if (path === '/threads/pin') {
+    const body = await readBody(req)
+    return json(res, 200, { updated: (body.threadIds ?? []).length })
+  }
+
+  const subagentsMatch = path.match(/^\/threads\/([^/]+)\/subagents$/)
+  if (subagentsMatch) return json(res, 200, { items: subagents[subagentsMatch[1]] ?? [], cursor: null })
+
+  const subagentMessagesMatch = path.match(/^\/subagents\/([^/]+)\/messages$/)
+  if (subagentMessagesMatch) {
+    return json(res, 200, { items: subagentMessages[subagentMessagesMatch[1]] ?? [], cursor: null })
+  }
+
+  const attachmentsMatch = path.match(/^\/threads\/([^/]+)\/attachments$/)
+  if (attachmentsMatch) {
+    return json(res, 200, { items: attachments[attachmentsMatch[1]] ?? [], cursor: null, beforeCursor: null })
+  }
+
+  const downloadMatch = path.match(/^\/threads\/([^/]+)\/attachments\/([^/]+)\/download$/)
+  if (downloadMatch) {
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream' })
+    return res.end(Buffer.from('mock attachment bytes'))
+  }
+
+  if (path === '/files' && method === 'POST') {
+    const body = await readBody(req)
+    const targets = (body.files ?? []).map((file) => {
+      const fileId = id('file_mock_')
+      uploads.set(fileId, file)
+      return { fileId, url: `http://127.0.0.1:${PORT}/upload/${fileId}`, expiresAt: now() }
+    })
+    return json(res, 200, { targets })
+  }
+
+  const uploadMatch = path.match(/^\/upload\/([^/]+)$/)
+  if (uploadMatch && method === 'PUT') {
+    req.resume()
+    return json(res, 200, { ok: true })
+  }
+
+  const stateMatch = path.match(/^\/threads\/([^/]+)\/(unread|unarchive|regenerate-title)$/)
+  if (stateMatch) {
+    const thread = threads.find((item) => item.id === stateMatch[1])
+    if (!thread) return json(res, 404, { _tag: 'capy/ThreadNotFound' })
+    if (stateMatch[2] === 'unread') thread.hasUnreads = true
+    if (stateMatch[2] === 'unarchive') {
+      thread.archived = false
+      thread.status = 'idle'
+    }
+    if (stateMatch[2] === 'regenerate-title') thread.title = 'Ledger — invoice OCR (regenerated)'
+    return json(res, 200, thread)
   }
 
   json(res, 404, { _tag: 'capy/NotFound', message: `No mock route for ${method} ${path}` })

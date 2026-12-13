@@ -23,6 +23,8 @@ export function NewBuildView() {
   const [modelId, setModelId] = useState(settings.defaultModelId ?? '')
   const [size, setSize] = useState<MachineSize>(RECIPES[0].machineSize)
   const [busy, setBusy] = useState(false)
+  const projects = useStore((state) => state.projects)
+  const [projectId, setProjectId] = useState('')
 
   useEffect(() => {
     const pick = (event: Event) => {
@@ -33,8 +35,13 @@ export function NewBuildView() {
         setSize(recipe.machineSize)
       }
     }
+    const pickProject = (event: Event) => setProjectId((event as CustomEvent<string>).detail)
     window.addEventListener('capy:pick-recipe', pick)
-    return () => window.removeEventListener('capy:pick-recipe', pick)
+    window.addEventListener('capy:pick-project', pickProject)
+    return () => {
+      window.removeEventListener('capy:pick-recipe', pick)
+      window.removeEventListener('capy:pick-project', pickProject)
+    }
   }, [])
 
   useEffect(() => {
@@ -47,7 +54,14 @@ export function NewBuildView() {
   const start = async () => {
     if (!ready) return
     setBusy(true)
-    await createBuild({ name: name.trim(), idea: idea.trim(), recipeId, modelId: modelId || null, machineSize: size })
+    await createBuild({
+      name: name.trim(),
+      idea: idea.trim(),
+      recipeId,
+      modelId: modelId || null,
+      machineSize: size,
+      projectId: projectId || null,
+    })
     setBusy(false)
   }
 
@@ -118,6 +132,21 @@ export function NewBuildView() {
             ))}
           </select>
           <span className="field-hint">Capy routes this model through {settings.defaultModelId ? 'your default' : 'the platform default'}.</span>
+        </label>
+
+        <label className="field">
+          <span className="field-label">Project</span>
+          <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+            <option value="">No project — fresh machine</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name} ({project.code})
+              </option>
+            ))}
+          </select>
+          <span className="field-hint">
+            A project checks out its repositories and shares its environment variables.
+          </span>
         </label>
 
         <div className="field">

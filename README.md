@@ -15,10 +15,13 @@ and a composer that can route a single message to a different model.
 
 | Surface | What it does |
 | --- | --- |
-| **Builds** | Thread list with pinning and Working / Needs-you filters → detail with a live SSE transcript, status, model, per-thread spend, `interrupt` / `steer` / `queue` delivery, an optional per-message model, interrupt, stop, rename. |
-| **New build** | Pick a recipe (web app, bot, tool, game, agent), name it, describe the idea, choose a model and machine size — Capy Build opens a thread pre-seeded with a real build prompt. |
+| **Builds** | Thread list with pinning and Working / Needs-you filters → detail with a live SSE transcript, status, model, per-thread spend, `interrupt` / `steer` / `queue` delivery, an optional per-message model, attachments, interrupt, stop, rename, and a thread menu for pin / regenerate title / mark unread / archive. |
+| **Inspector** | A right-hand panel per thread: every subagent with its live status and cost, expandable read-only subagent transcripts, the thread's files with save-to-downloads, and thread metadata. |
+| **New build** | Pick a recipe (web app, bot, tool, game, agent), name it, describe the idea, choose a project, model, and machine size — Capy Build opens a thread pre-seeded with a real build prompt. |
+| **Projects** | Every project the key can see, its repositories, live builds and spend, with one-click "build here" that pre-fills the new-build flow. |
+| **Automations** | Scheduled work as first-class citizens: list automations, create one from a template with a cron schedule in your own timezone. |
 | **Add-ons** | Registry of tools, MCP servers, playbooks, automations, and UI add-ons. Every entry is a folder with a `capy-addon.json` manifest. Install, enable/disable, remove. |
-| **Token armor** | Live credit balance with a budget ring, spend for the window, daily spend chart, model leaderboard, per-thread cost table, a cheap-model routing hint, and a per-build cost alert. |
+| **Token armor** | Live credit balance with a budget ring, spend for the window, daily spend chart, model leaderboard, per-thread cost table, a cheap-model routing hint, a per-build cost alert, and CSV export of the daily series. |
 | **Appearance** | Themes as data (four built in) with live self-previewing cards, six accent pairs, density, and a local UI add-on system for extra themes, command-palette entries, and declarative panels. |
 | **Command palette** | <kbd>Ctrl/Cmd</kbd>+<kbd>K</kbd> for builds, recipes, themes, and add-on commands. <kbd>?</kbd> opens the shortcut sheet. |
 
@@ -64,6 +67,19 @@ Artifacts land in `release/`. Packaging is configured in `electron-builder.yml`;
 notarization are intentionally left to whoever ships a release.
 
 ![Token armor](docs/screenshot-armor.png)
+
+![Subagent inspector](docs/screenshot-inspector.png)
+
+## Beyond the transcript
+
+- **Attachments both ways** — pick files into a message (uploaded through `POST /files` then a presigned
+  `PUT`), or save anything the agent delivered straight to your Downloads folder.
+- **Desktop notifications** — when a run finishes while the window is in the background, the OS tells you;
+  clicking the notification opens that thread.
+- **Real thread state** — pin, mark unread, regenerate the title, archive and unarchive all hit the API, not
+  a local cache, so the web app and Capy Build agree.
+- **Per-message routing** — send one message on a cheap model and the next on your best one, per the
+  `SendMessageRequest` contract.
 
 ## Architecture
 

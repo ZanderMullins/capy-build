@@ -3,7 +3,12 @@ import type { AddonManifest, InstalledAddon, RegistryEntry } from '@shared/addon
 import {
   DEFAULT_SETTINGS,
   type AuthState,
+  type Automation,
+  type AutomationInput,
   type Delivery,
+  type Project,
+  type Subagent,
+  type ThreadAttachment,
   type MachineSize,
   type Message,
   type Model,
@@ -21,7 +26,15 @@ import { applyEvent, creditsToDollars, emptyFeed, type ThreadFeed } from './feed
 import { RECIPES } from './templates'
 import { applyTheme, resolveAccent, resolveThemes, type Theme } from './themes'
 
-export type View = 'threads' | 'new' | 'registry' | 'armor' | 'appearance' | 'settings'
+export type View =
+  | 'threads'
+  | 'new'
+  | 'projects'
+  | 'automations'
+  | 'registry'
+  | 'armor'
+  | 'appearance'
+  | 'settings'
 
 export interface Toast {
   id: number
@@ -36,6 +49,7 @@ export interface BuildInput {
   recipeId: string
   modelId: string | null
   machineSize: MachineSize
+  projectId?: string | null
 }
 
 interface AppStore {
@@ -58,6 +72,11 @@ interface AppStore {
   registry: RegistryEntry[]
   installed: InstalledAddon[]
   uiAddons: AddonManifest[]
+  projects: Project[]
+  automations: Automation[]
+  subagents: Record<string, Subagent[]>
+  attachments: Record<string, ThreadAttachment[]>
+  inspectorOpen: boolean
   view: View
   paletteOpen: boolean
   sending: boolean
@@ -73,7 +92,18 @@ interface AppStore {
   loadOlder: (threadId: string) => Promise<void>
   closeThread: () => void
   createBuild: (input: BuildInput) => Promise<string | null>
-  send: (text: string, delivery: Delivery, modelId?: string | null) => Promise<void>
+  send: (text: string, delivery: Delivery, modelId?: string | null, files?: Array<{ fileId: string; name: string }>) => Promise<void>
+  loadProjects: () => Promise<void>
+  loadAutomations: () => Promise<void>
+  createAutomation: (input: AutomationInput) => Promise<boolean>
+  loadSubagents: (threadId: string) => Promise<void>
+  loadAttachments: (threadId: string) => Promise<void>
+  downloadAttachment: (threadId: string, fileId: string, name: string) => Promise<void>
+  pickAttachments: () => Promise<Array<{ fileId: string; name: string }>>
+  regenerateTitle: (threadId: string) => Promise<void>
+  markUnread: (threadId: string) => Promise<void>
+  unarchiveThread: (threadId: string) => Promise<void>
+  toggleInspector: (open?: boolean) => void
   interrupt: () => Promise<void>
   stopThread: () => Promise<void>
   renameThread: (threadId: string, title: string) => Promise<void>
@@ -146,6 +176,11 @@ export const useStore = create<AppStore>()((set, get) => ({
   registry: [],
   installed: [],
   uiAddons: [],
+  projects: [],
+  automations: [],
+  subagents: {},
+  attachments: {},
+  inspectorOpen: true,
   view: 'threads',
   paletteOpen: false,
   sending: false,
@@ -172,6 +207,8 @@ export const useStore = create<AppStore>()((set, get) => ({
           get().refreshUsage(),
           get().refreshAddons(),
           get().loadModels(),
+          get().loadProjects(),
+          get().loadAutomations(),
         ])
       }
     } catch (error) {
@@ -272,6 +309,8 @@ export const useStore = create<AppStore>()((set, get) => ({
         },
       }))
       await api.stream.start(threadId)
+      void get().loadSubagents(threadId)
+      void get().loadAttachments(threadId)
     } catch (error) {
       const described = describeError(error)
       set((state) => ({
@@ -319,6 +358,7 @@ export const useStore = create<AppStore>()((set, get) => ({
         message: recipe.prompt(input.idea, input.name),
         modelId: input.modelId,
         machineSize: input.machineSize,
+        projectId: input.projectId ?? null,
       })
       set((state) => ({ threads: [thread, ...state.threads], view: 'threads' }))
       await get().openThread(thread.id)
@@ -330,12 +370,123 @@ export const useStore = create<AppStore>()((set, get) => ({
     }
   },
 
-  send: async (text, delivery, modelId) => {
+  loadProjects: async () => {
+    try {
+      const result = await api.projects.list()
+      set({ projects: result.items })
+    } catch {
+      /* projects can be scoped out of a key */
+    }
+  },
+
+  loadAutomations: async () => {
+    try {
+      const result = await api.automations.list()
+      set({ automations: result.items })
+    } catch {
+      /* automations can be scoped out of a key */
+    }
+  },
+
+  createAutomation: async (input) => {
+    try {
+      const automation = await api.automations.create(input)
+      set((state) => ({ automations: [automation, ...state.automations] }))
+      get().toast('good', 'Automation created', `"${automation.name}" will start builds on its trigger.`)
+      return true
+    } catch (error) {
+      const described = describeError(error)
+      get().toast('bad', described.title, described.body)
+      return false
+    }
+  },
+
+  loadSubagents: async (threadId) => {
+    try {
+      const page = await api.subagents.list(threadId)
+      set((state) => ({ subagents: { ...state.subagents, [threadId]: page.items } }))
+    } catch {
+      /* not every thread spawns subagents */
+    }
+  },
+
+  loadAttachments: async (threadId) => {
+    try {
+      const page = await api.attachments.list(threadId)
+      set((state) => ({ attachments: { ...state.attachments, [threadId]: page.items } }))
+    } catch {
+      /* not every thread has files */
+    }
+  },
+
+  downloadAttachment: async (threadId, fileId, name) => {
+    try {
+      const { path } = await api.attachments.download(threadId, fileId, name)
+      await api.app.showInFolder(path)
+      get().toast('good', 'File saved', path)
+    } catch (error) {
+      const described = describeError(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  pickAttachments: async () => {
+    try {
+      const result = await api.attachments.pick()
+      for (const file of result.files) {
+        get().toast('info', 'Attached', file.name)
+      }
+      return result.files
+    } catch (error) {
+      const described = describeError(error)
+      get().toast('bad', described.title, described.body)
+      return []
+    }
+  },
+
+  regenerateTitle: async (threadId) => {
+    try {
+      const thread = await api.threads.regenerateTitle(threadId)
+      set((state) => ({ threads: state.threads.map((item) => (item.id === thread.id ? thread : item)) }))
+    } catch (error) {
+      const described = describeError(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  markUnread: async (threadId) => {
+    try {
+      const thread = await api.threads.unread(threadId)
+      set((state) => ({
+        threads: state.threads.map((item) => (item.id === thread.id ? thread : item)),
+      }))
+    } catch (error) {
+      const described = describeError(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  unarchiveThread: async (threadId) => {
+    try {
+      await api.threads.unarchive(threadId)
+      if (get().activeThreadId === threadId) {
+        void api.stream.start(threadId).catch(() => undefined)
+      }
+      await get().refreshThreads(true)
+    } catch (error) {
+      const described = describeError(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  toggleInspector: (open) => set((state) => ({ inspectorOpen: open ?? !state.inspectorOpen })),
+
+  send: async (text, delivery, modelId, files) => {
     const threadId = get().activeThreadId
     if (!threadId || !text.trim()) return
     set({ sending: true })
     try {
-      await api.threads.send(threadId, text, delivery, modelId ?? null)
+      await api.threads.send(threadId, text, delivery, modelId ?? null, files)
       const transcript = await allMessages(threadId)
       set((state) => ({
         sending: false,
@@ -482,6 +633,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     const pinned = get().settings.pinnedThreadIds
     const next = pinned.includes(threadId) ? pinned.filter((id) => id !== threadId) : [...pinned, threadId]
     await get().updateSettings({ pinnedThreadIds: next })
+    await api.threads.pin(next).catch(() => undefined)
   },
 
   setFilter: async (filter) => {

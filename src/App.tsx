@@ -6,6 +6,8 @@ import { Shortcuts } from './components/Shortcuts'
 import { Toasts } from './components/Toasts'
 import { AppearanceView } from './views/AppearanceView'
 import { ArmorView } from './views/ArmorView'
+import { AutomationsView } from './views/AutomationsView'
+import { ProjectsView } from './views/ProjectsView'
 import { LoginView } from './views/LoginView'
 import { NewBuildView } from './views/NewBuildView'
 import { RegistryView } from './views/RegistryView'
@@ -65,6 +67,12 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    const openThread = useStore.getState().openThread
+    const dispose = window.capy?.app.onOpenThread((threadId) => void openThread(threadId))
+    return () => dispose?.()
+  }, [])
+
+  useEffect(() => {
     const dispose = window.capy?.app.onCommand((command) => {
       if (command === 'new-build') setView('new')
       else if (command === 'command-palette') setPalette(true)
@@ -104,6 +112,8 @@ export function App() {
         <main className="main">
           {view === 'threads' ? <ThreadDetailView /> : null}
           {view === 'new' ? <NewBuildView /> : null}
+          {view === 'projects' ? <ProjectsView /> : null}
+          {view === 'automations' ? <AutomationsView /> : null}
           {view === 'registry' ? <RegistryView /> : null}
           {view === 'armor' ? <ArmorView /> : null}
           {view === 'appearance' ? <AppearanceView /> : null}

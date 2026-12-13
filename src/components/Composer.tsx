@@ -19,6 +19,9 @@ export function Composer({ disabled }: { disabled: boolean }) {
   const [text, setText] = useState('')
   const [delivery, setDelivery] = useState<Delivery>('interrupt')
   const [modelId, setModelId] = useState('')
+  const [files, setFiles] = useState<Array<{ fileId: string; name: string }>>([])
+  const [attaching, setAttaching] = useState(false)
+  const pickAttachments = useStore((state) => state.pickAttachments)
   const area = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -33,9 +36,18 @@ export function Composer({ disabled }: { disabled: boolean }) {
 
   const submit = () => {
     const body = text.trim()
-    if (!body || sending) return
+    if ((!body && !files.length) || sending) return
+    const attached = files
     setText('')
-    void send(body, delivery, modelId || null)
+    setFiles([])
+    void send(body, delivery, modelId || null, attached.length ? attached : undefined)
+  }
+
+  const attach = async () => {
+    setAttaching(true)
+    const picked = await pickAttachments()
+    setFiles((current) => [...current, ...picked])
+    setAttaching(false)
   }
 
   return (
@@ -55,8 +67,34 @@ export function Composer({ disabled }: { disabled: boolean }) {
             }
           }}
         />
+        {files.length ? (
+          <div className="attach-row">
+            {files.map((file) => (
+              <span className="attach-chip" key={file.fileId}>
+                <Icon name="paperclip" size={12} />
+                {file.name}
+                <button
+                  type="button"
+                  className="attach-x"
+                  onClick={() => setFiles((current) => current.filter((entry) => entry.fileId !== file.fileId))}
+                >
+                  <Icon name="x" size={11} />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
         <div className="composer-actions">
           <div className="composer-left">
+            <button
+              className="icon-button"
+              type="button"
+              title="Attach files"
+              onClick={() => void attach()}
+              disabled={attaching || disabled}
+            >
+              <Icon name="paperclip" size={16} />
+            </button>
             <div className="segmented" role="group" aria-label="Delivery">
               {DELIVERIES.map((option) => (
                 <button

@@ -9,6 +9,8 @@ import { StatusPill } from '../components/StatusPill'
 const NAV: Array<{ id: View; label: string; icon: string }> = [
   { id: 'threads', label: 'Builds', icon: 'layers' },
   { id: 'new', label: 'New build', icon: 'plus' },
+  { id: 'projects', label: 'Projects', icon: 'cube' },
+  { id: 'automations', label: 'Automations', icon: 'clock' },
   { id: 'registry', label: 'Add-ons', icon: 'grid' },
   { id: 'armor', label: 'Token armor', icon: 'gauge' },
   { id: 'appearance', label: 'Appearance', icon: 'palette' },

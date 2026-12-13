@@ -6,6 +6,8 @@ import { Composer } from '../components/Composer'
 import { Icon } from '../components/Icon'
 import { StatusPill } from '../components/StatusPill'
 import { Transcript } from '../components/Transcript'
+import { ThreadInspector } from '../components/ThreadInspector'
+import { ThreadMenu } from '../components/ThreadMenu'
 
 export function ThreadDetailView() {
   const activeThreadId = useStore((state) => state.activeThreadId)
@@ -18,6 +20,8 @@ export function ThreadDetailView() {
   const setView = useStore((state) => state.setView)
   const setPalette = useStore((state) => state.setPalette)
   const threshold = useStore((state) => state.settings.costAlertThreshold)
+  const inspectorOpen = useStore((state) => state.inspectorOpen)
+  const toggleInspector = useStore((state) => state.toggleInspector)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
 
@@ -98,6 +102,15 @@ export function ThreadDetailView() {
         </div>
         <div className="detail-actions">
           <button
+            className={`icon-button${inspectorOpen ? ' icon-on-soft' : ''}`}
+            title="Subagents, files, and thread info"
+            onClick={() => toggleInspector()}
+            type="button"
+          >
+            <Icon name="layers" size={16} />
+          </button>
+          <ThreadMenu threadId={activeThreadId} archived={Boolean(thread?.archived)} />
+          <button
             className="icon-button"
             title="Keyboard shortcuts"
             onClick={() => window.dispatchEvent(new CustomEvent('capy:shortcuts'))}
@@ -116,8 +129,13 @@ export function ThreadDetailView() {
         </div>
       </header>
 
-      <Transcript feed={feed} onLoadOlder={() => void loadOlder(activeThreadId)} />
-      <Composer disabled={false} />
+      <div className="detail-body">
+        <div className="detail-main">
+          <Transcript feed={feed} onLoadOlder={() => void loadOlder(activeThreadId)} />
+          <Composer disabled={false} />
+        </div>
+        {inspectorOpen ? <ThreadInspector threadId={activeThreadId} /> : null}
+      </div>
     </section>
   )
 }

@@ -17,11 +17,30 @@ contextBridge.exposeInMainWorld('capy', {
     get: (threadId: string) => invoke('threads:get', threadId),
     messages: (threadId: string, params: unknown) => invoke('threads:messages', threadId, params),
     create: (input: unknown) => invoke('threads:create', input),
-    send: (threadId: string, text: string, delivery: string, modelId?: string | null) =>
-      invoke('threads:send', threadId, text, delivery, modelId),
+    send: (threadId: string, text: string, delivery: string, modelId?: string | null, files?: unknown) =>
+      invoke('threads:send', threadId, text, delivery, modelId, files),
     interrupt: (threadId: string) => invoke('threads:interrupt', threadId),
     archive: (threadId: string) => invoke('threads:archive', threadId),
+    unarchive: (threadId: string) => invoke('threads:unarchive', threadId),
     rename: (threadId: string, title: string) => invoke('threads:rename', threadId, title),
+    pin: (threadIds: string[]) => invoke('threads:pin', threadIds),
+    unread: (threadId: string) => invoke('threads:unread', threadId),
+    regenerateTitle: (threadId: string) => invoke('threads:regenerate-title', threadId),
+  },
+  subagents: {
+    list: (threadId: string) => invoke('subagents:list', threadId),
+    messages: (subagentId: string) => invoke('subagents:messages', subagentId),
+  },
+  attachments: {
+    list: (threadId: string) => invoke('attachments:list', threadId),
+    download: (threadId: string, fileId: string, name: string) =>
+      invoke('attachments:download', threadId, fileId, name),
+    pick: () => invoke('attachments:pick'),
+  },
+  projects: { list: () => invoke('projects:list') },
+  automations: {
+    list: () => invoke('automations:list'),
+    create: (input: unknown) => invoke('automations:create', input),
   },
   models: { list: () => invoke('models:list') },
   usage: {
@@ -48,11 +67,18 @@ contextBridge.exposeInMainWorld('capy', {
   },
   app: {
     openExternal: (url: string) => invoke('app:open-external', url),
+    showInFolder: (path: string) => invoke('app:show-item', path),
+    saveFile: (name: string, content: string) => invoke('app:save-file', name, content),
     info: () => invoke('app:info'),
     onCommand: (callback: (command: string) => void) => {
       const listener = (_event: unknown, command: string) => callback(command)
       ipcRenderer.on('app:command', listener)
       return () => ipcRenderer.removeListener('app:command', listener)
+    },
+    onOpenThread: (callback: (threadId: string) => void) => {
+      const listener = (_event: unknown, threadId: string) => callback(threadId)
+      ipcRenderer.on('notify:open-thread', listener)
+      return () => ipcRenderer.removeListener('notify:open-thread', listener)
     },
   },
 })

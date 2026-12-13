@@ -1,11 +1,12 @@
-import { app, BrowserWindow, ipcMain, shell, Menu, nativeTheme } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, Menu, nativeTheme, dialog, Notification } from 'electron'
 import { join } from 'node:path'
+import { writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { AddonManager } from './addons'
 import { CapyApiError, CapyClient } from './capy/client'
 import { ThreadStream } from './capy/stream'
 import { SecretStore, SettingsStore } from './store'
-import type { AuthState, CreateThreadInput, Delivery, Settings, StreamEvent } from '../shared/types'
+import type { AuthState, CreateThreadInput, Delivery, Settings, StreamEvent, UploadedFile } from '../shared/types'
 
 app.setName('Capy Build')
 
@@ -161,12 +162,47 @@ function registerIpc(): void {
   handle('threads:create', (input: CreateThreadInput) =>
     client().createThread({ ...input, requestId: randomUUID() }),
   )
-  handle('threads:send', (threadId: string, text: string, delivery: Delivery, modelId?: string | null) =>
-    client().sendMessage(threadId, text, delivery, randomUUID(), modelId ?? null),
+  handle(
+    'threads:send',
+    (threadId: string, text: string, delivery: Delivery, modelId?: string | null, files?: UploadedFile[]) =>
+      client().sendMessage(threadId, text, delivery, randomUUID(), modelId ?? null, files),
   )
   handle('threads:interrupt', (threadId: string) => client().interrupt(threadId))
   handle('threads:archive', (threadId: string) => client().archiveThread(threadId))
   handle('threads:rename', (threadId: string, title: string) => client().renameThread(threadId, title))
+
+  handle('threads:pin', (threadIds: string[]) => client().pinThreads(threadIds).then(() => ({ pinned: threadIds })))
+  handle('threads:unread', (threadId: string) => client().markUnread(threadId))
+  handle('threads:regenerate-title', (threadId: string) => client().regenerateTitle(threadId))
+  handle('threads:unarchive', (threadId: string) => client().unarchiveThread(threadId))
+
+  // ---- subagents
+  handle('subagents:list', (threadId: string) => client().listSubagents(threadId))
+  handle('subagents:messages', (subagentId: string) => client().subagentMessages(subagentId))
+
+  // ---- attachments
+  handle('attachments:list', (threadId: string) => client().listAttachments(threadId))
+  handle('attachments:download', async (threadId: string, fileId: string, name: string) => {
+    const { bytes } = await client().downloadAttachment(threadId, fileId)
+    const target = join(app.getPath('downloads'), name.replace(/[/\\]/g, '-'))
+    await writeFile(target, bytes)
+    return { path: target }
+  })
+  handle('attachments:pick', async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Attach files',
+      properties: ['openFile', 'multiSelections'],
+    })
+    if (result.canceled) return { files: [] }
+    return { files: await client().uploadFiles(result.filePaths) }
+  })
+
+  // ---- projects & automations
+  handle('projects:list', () => client().listProjects())
+  handle('automations:list', () => client().listAutomations())
+  handle('automations:create', (input: { projectId: string; name: string; description?: string; prompt: string; triggers: unknown[] }) =>
+    client().createAutomation({ ...input, triggers: input.triggers as never, requestId: randomUUID() }),
+  )
 
   // ---- models & usage
   handle('models:list', () => client().listModels())
@@ -182,7 +218,23 @@ function registerIpc(): void {
     const stream = new ThreadStream({
       client: client(),
       threadId,
-      emit: (event: StreamEvent) => mainWindow?.webContents.send('stream:event', { threadId, event }),
+      emit: (event: StreamEvent) => {
+        mainWindow?.webContents.send('stream:event', { threadId, event })
+        if (event.type === 'run' && event.phase === 'end' && !mainWindow?.isFocused()) {
+          if (Notification.isSupported()) {
+            const notification = new Notification({
+              title: 'Capy Build — run finished',
+              body: 'A build came to rest. Open the thread to read what it shipped.',
+            })
+            notification.on('click', () => {
+              mainWindow?.show()
+              mainWindow?.focus()
+              mainWindow?.webContents.send('notify:open-thread', threadId)
+            })
+            notification.show()
+          }
+        }
+      },
     })
     streams.set(threadId, stream)
     stream.start()
@@ -212,6 +264,16 @@ function registerIpc(): void {
   handle('app:open-external', async (url: string) => {
     if (!/^https?:\/\//.test(url)) throw new Error('Only http(s) links open externally.')
     await shell.openExternal(url)
+    return true
+  })
+  handle('app:save-file', async (name: string, content: string) => {
+    const target = join(app.getPath('downloads'), name.replace(/[/\\]/g, '-'))
+    await writeFile(target, content, 'utf8')
+    shell.showItemInFolder(target)
+    return { path: target }
+  })
+  handle('app:show-item', (path: string) => {
+    shell.showItemInFolder(path)
     return true
   })
   handle('app:info', () => ({

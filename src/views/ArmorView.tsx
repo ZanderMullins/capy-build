@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { creditsToDollars } from '../lib/feed'
 import { money, relativeTime, shortId } from '../lib/format'
+import { api } from '../lib/bridge'
 import { useStore } from '../lib/store'
 import { Icon } from '../components/Icon'
 import { SpendChart } from '../components/SpendChart'
@@ -110,6 +111,24 @@ export function ArmorView() {
     [threads],
   )
 
+  const exportCsv = () => {
+    const rows = [['day', 'llm_dollars', 'vm_dollars', 'image_dollars', 'billed_dollars']]
+    for (const item of series?.items ?? []) {
+      rows.push([
+        item.start.slice(0, 10),
+        item.llmDollars.toFixed(4),
+        item.vmDollars.toFixed(4),
+        item.imageDollars.toFixed(4),
+        item.billedDollars.toFixed(4),
+      ])
+    }
+    const csv = rows.map((row) => row.join(',')).join('\n')
+    void api.app
+      .saveFile(`capy-build-usage-${new Date().toISOString().slice(0, 10)}.csv`, csv)
+      .then(() => refresh())
+      .catch(() => undefined)
+  }
+
   const expensiveModel = useMemo(() => {
     const mechanical = settings.mechanicalModelId
     const active = threads.filter((thread) => thread.status === 'working' && thread.lastModelId)
@@ -124,10 +143,16 @@ export function ArmorView() {
           <h1>Token armor</h1>
           <p className="muted">Live balance, per-thread cost, daily spend, and routing hints that keep cheap work cheap.</p>
         </div>
-        <button className="ghost-button" onClick={() => void refresh()} type="button">
-          <Icon name="refresh" size={15} />
-          Refresh
-        </button>
+        <div className="page-actions">
+          <button className="ghost-button" onClick={exportCsv} type="button">
+            <Icon name="file" size={15} />
+            Export CSV
+          </button>
+          <button className="ghost-button" onClick={() => void refresh()} type="button">
+            <Icon name="refresh" size={15} />
+            Refresh
+          </button>
+        </div>
       </header>
 
       {usageError ? <div className="banner banner-warn">{usageError}</div> : null}

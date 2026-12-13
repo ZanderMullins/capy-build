@@ -206,3 +206,88 @@ export interface KeyValue {
   key: string
   value: string
 }
+
+export type SubagentStatus = 'working' | 'waiting' | 'idle' | 'done' | 'failed'
+
+export interface Subagent {
+  id: string
+  threadId: string
+  parentId: string
+  subagentPath: string
+  taskPath: string
+  title: string | null
+  status: SubagentStatus
+  archived: boolean
+  usage: UsageTotals
+  createdAt: string
+  updatedAt: string
+  lastActivityAt: string | null
+}
+
+export interface SubagentPage {
+  items: Subagent[]
+  cursor: string | null
+}
+
+export interface ThreadAttachment {
+  id: string
+  name: string
+  mediaType: string
+  sizeBytes: number
+  title?: string
+  messageId: string
+  source: 'user' | 'assistant'
+  createdAt: string
+}
+
+export interface AttachmentPage {
+  items: ThreadAttachment[]
+  cursor: string | null
+  beforeCursor: string | null
+}
+
+export interface ProjectRepo {
+  name?: string
+  fullName?: string
+  url?: string
+  defaultBranch?: string
+  [key: string]: unknown
+}
+
+export interface Project {
+  id: string
+  name: string
+  description: string | null
+  code: string
+  visibility: 'org' | 'private'
+  repos: ProjectRepo[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type AutomationTrigger =
+  | { type: 'schedule'; cron: string; timezone: string }
+  | { type: 'github'; event: string; conditions?: Record<string, unknown> }
+  | { type: 'incoming_webhook' }
+
+export interface Automation {
+  id: string
+  projectId: string
+  name: string
+  description: string | null
+  prompt: string
+  triggers: AutomationTrigger[]
+}
+
+export interface AutomationInput {
+  projectId: string
+  name: string
+  description?: string
+  prompt: string
+  triggers: AutomationTrigger[]
+}
+
+export interface UploadedFile {
+  fileId: string
+  name: string
+}
