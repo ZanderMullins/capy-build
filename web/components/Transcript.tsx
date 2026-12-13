@@ -4,6 +4,7 @@ import type { ThreadFeed } from '@/lib/feed'
 import { clockTime } from '@/lib/format'
 import { Markdown } from './Markdown'
 import { Icon } from './Icon'
+import { Capybara } from './Capybara'
 import { useApp } from '@/lib/store'
 
 function MessageRow({ message }: { message: Message }) {
@@ -77,7 +78,20 @@ function MessageRow({ message }: { message: Message }) {
   return (
     <div className="row row-assistant">
       <div className="row-meta">
-        <span className="row-who">Capy</span>
+        <span className="row-who-row">
+          <span className="capy-avatar">
+            <Capybara size={19} alive={false} />
+          </span>
+          <span className="row-who">Capy</span>
+        </span>
+        <button
+          className="icon-button copy-button"
+          type="button"
+          title="Copy message"
+          onClick={() => void navigator.clipboard?.writeText(message.text)}
+        >
+          <Icon name="clipboard" size={13} />
+        </button>
         {message.model ? <span className="row-model">{message.model}</span> : null}
         <span className="row-time">{clockTime(message.createdAt)}</span>
       </div>
@@ -130,8 +144,17 @@ export function Transcript({ feed, onLoadOlder }: { feed: ThreadFeed; onLoadOlde
         ) : (
           <div className="row row-assistant row-live" key={entry.callId}>
             <div className="row-meta">
-              <span className="row-who">Capy</span>
-              <span className="row-time">writing…</span>
+              <span className="row-who-row">
+                <span className="capy-avatar">
+                  <Capybara size={19} mood="work" alive={false} />
+                </span>
+                <span className="row-who">Capy</span>
+              </span>
+              <span className="capy-typing">
+                writing<i />
+                <i />
+                <i />
+              </span>
             </div>
             <Markdown text={entry.text} />
           </div>

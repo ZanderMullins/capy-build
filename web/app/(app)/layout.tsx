@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useApp, type View } from '@/lib/store'
 import { money } from '@/lib/format'
+import { Capybara } from '@/components/Capybara'
 import { Icon } from '@/components/Icon'
 import { Palette } from '@/components/Palette'
 import { Toasts } from '@/components/Toasts'
@@ -88,8 +89,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <span />
         </div>
         <div className="splash">
-          <span className="brand-mark">⌘</span>
-          <p className="muted">Starting Capy Build…</p>
+          <Capybara size={64} mood="think" />
+          <p className="muted">Waking the capybara…</p>
         </div>
       </>
     )
@@ -110,7 +111,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="icon-button" type="button" onClick={() => setDrawerOpen((open) => !open)} aria-label="Menu">
             <Icon name="menu" size={18} />
           </button>
-          <span className="topbar-logo">⌘</span>
+          <span className="topbar-logo">
+            <Capybara size={22} />
+          </span>
           <span className="topbar-title">Capy Build</span>
           <div className="topbar-actions">
             <button className="icon-button" type="button" onClick={() => setPaletteOpen(true)} aria-label="Search">
@@ -124,7 +127,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <nav className="rail">
           <Link className="rail-logo" href="/builds" title="Capy Build">
-            ⌘
+            <Capybara size={34} />
           </Link>
           {NAV.map((item) => (
             <Link

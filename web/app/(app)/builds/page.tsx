@@ -1,13 +1,16 @@
 'use client'
 
 import Link from 'next/link'
+import { Capybara } from '@/components/Capybara'
 import { Icon } from '@/components/Icon'
 
 export default function BuildsPage() {
   return (
     <div className="empty-state">
-      <div className="empty-mark">⌘</div>
-      <h2>Pick a build</h2>
+      <div className="empty-mark">
+        <Capybara size={84} mood="sleep" />
+      </div>
+      <h2>Nothing is running yet</h2>
       <p className="muted">Choose a build from the list, or start a new one from a recipe.</p>
       <div className="empty-actions">
         <Link className="ghost-button" href="/builds" onClick={(event) => {
