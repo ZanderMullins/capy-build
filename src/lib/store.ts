@@ -19,7 +19,7 @@ import {
 import { api, BridgeError, hasBridge } from './bridge'
 import { applyEvent, creditsToDollars, emptyFeed, type ThreadFeed } from './feed'
 import { RECIPES } from './templates'
-import { applyTheme, resolveThemes, type Theme } from './themes'
+import { applyTheme, resolveAccent, resolveThemes, type Theme } from './themes'
 
 export type View = 'threads' | 'new' | 'registry' | 'armor' | 'appearance' | 'settings'
 
@@ -73,7 +73,7 @@ interface AppStore {
   loadOlder: (threadId: string) => Promise<void>
   closeThread: () => void
   createBuild: (input: BuildInput) => Promise<string | null>
-  send: (text: string, delivery: Delivery) => Promise<void>
+  send: (text: string, delivery: Delivery, modelId?: string | null) => Promise<void>
   interrupt: () => Promise<void>
   stopThread: () => Promise<void>
   renameThread: (threadId: string, title: string) => Promise<void>
@@ -84,6 +84,9 @@ interface AppStore {
   toggleAddon: (slug: string, enabled: boolean) => Promise<void>
   updateSettings: (patch: Partial<Settings>) => Promise<void>
   setTheme: (themeId: string) => Promise<void>
+  setAccent: (accentId: string) => Promise<void>
+  togglePin: (threadId: string) => Promise<void>
+  setFilter: (filter: Settings['sidebarFilter']) => Promise<void>
   setView: (view: View) => void
   setPalette: (open: boolean) => void
   toast: (kind: Toast['kind'], title: string, body?: string) => void
@@ -157,7 +160,10 @@ export const useStore = create<AppStore>()((set, get) => ({
     try {
       const [auth, settings] = await Promise.all([api.auth.status(), api.settings.get()])
       const themes = resolveThemes()
-      applyTheme(themes.find((theme) => theme.id === settings.themeId))
+      applyTheme(
+        themes.find((theme) => theme.id === settings.themeId),
+        settings.accentId,
+      )
       set({ auth, settings, themes, ready: true })
       api.stream.onEvent(({ threadId, event }) => get().handleStream(threadId, event))
       if (auth.authenticated) {
@@ -324,12 +330,12 @@ export const useStore = create<AppStore>()((set, get) => ({
     }
   },
 
-  send: async (text, delivery) => {
+  send: async (text, delivery, modelId) => {
     const threadId = get().activeThreadId
     if (!threadId || !text.trim()) return
     set({ sending: true })
     try {
-      await api.threads.send(threadId, text, delivery)
+      await api.threads.send(threadId, text, delivery, modelId ?? null)
       const transcript = await allMessages(threadId)
       set((state) => ({
         sending: false,
@@ -404,7 +410,10 @@ export const useStore = create<AppStore>()((set, get) => ({
       ])
       const themes = resolveThemes(themeFromAddons(uiAddons))
       set({ registry, installed, uiAddons, themes })
-      applyTheme(themes.find((theme) => theme.id === get().settings.themeId))
+      applyTheme(
+        themes.find((theme) => theme.id === get().settings.themeId),
+        get().settings.accentId,
+      )
     } catch (error) {
       const described = describeError(error)
       get().toast('bad', described.title, described.body)
@@ -454,8 +463,29 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
 
   setTheme: async (themeId) => {
-    applyTheme(get().themes.find((theme) => theme.id === themeId))
+    applyTheme(
+      get().themes.find((theme) => theme.id === themeId),
+      get().settings.accentId,
+    )
     await get().updateSettings({ themeId })
+  },
+
+  setAccent: async (accentId) => {
+    applyTheme(
+      get().themes.find((theme) => theme.id === get().settings.themeId),
+      resolveAccent(accentId).id,
+    )
+    await get().updateSettings({ accentId })
+  },
+
+  togglePin: async (threadId) => {
+    const pinned = get().settings.pinnedThreadIds
+    const next = pinned.includes(threadId) ? pinned.filter((id) => id !== threadId) : [...pinned, threadId]
+    await get().updateSettings({ pinnedThreadIds: next })
+  },
+
+  setFilter: async (filter) => {
+    await get().updateSettings({ sidebarFilter: filter })
   },
 
   setView: (view) => set({ view }),

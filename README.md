@@ -8,16 +8,19 @@ agent work over a live stream, install add-ons, and keep an eye on what it all c
 
 ![The build view](docs/screenshot-build.png)
 
+A glass workspace over an ambient aurora: pinned builds, status filters, a live trail of tool calls,
+and a composer that can route a single message to a different model.
+
 ## What's in it
 
 | Surface | What it does |
 | --- | --- |
-| **Builds** | Thread list → thread detail: live SSE transcript, status, model, per-thread spend, send message with `interrupt` / `steer` / `queue` delivery, interrupt, stop, rename. |
+| **Builds** | Thread list with pinning and Working / Needs-you filters → detail with a live SSE transcript, status, model, per-thread spend, `interrupt` / `steer` / `queue` delivery, an optional per-message model, interrupt, stop, rename. |
 | **New build** | Pick a recipe (web app, bot, tool, game, agent), name it, describe the idea, choose a model and machine size — Capy Build opens a thread pre-seeded with a real build prompt. |
 | **Add-ons** | Registry of tools, MCP servers, playbooks, automations, and UI add-ons. Every entry is a folder with a `capy-addon.json` manifest. Install, enable/disable, remove. |
-| **Token armor** | Live credit balance, spend for the window, daily spend chart, per-thread cost table, a cheap-model routing hint, and a per-build cost alert. |
-| **Appearance** | Themes as data (four built in), density, and a local UI add-on system for extra themes, command-palette entries, and declarative panels. |
-| **Command palette** | <kbd>Ctrl/Cmd</kbd>+<kbd>K</kbd> for builds, recipes, themes, and add-on commands. |
+| **Token armor** | Live credit balance with a budget ring, spend for the window, daily spend chart, model leaderboard, per-thread cost table, a cheap-model routing hint, and a per-build cost alert. |
+| **Appearance** | Themes as data (four built in) with live self-previewing cards, six accent pairs, density, and a local UI add-on system for extra themes, command-palette entries, and declarative panels. |
+| **Command palette** | <kbd>Ctrl/Cmd</kbd>+<kbd>K</kbd> for builds, recipes, themes, and add-on commands. <kbd>?</kbd> opens the shortcut sheet. |
 
 ## Requirements
 
@@ -59,6 +62,8 @@ npm run dist:win     # NSIS + portable
 
 Artifacts land in `release/`. Packaging is configured in `electron-builder.yml`; signing and
 notarization are intentionally left to whoever ships a release.
+
+![Token armor](docs/screenshot-armor.png)
 
 ## Architecture
 

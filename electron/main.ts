@@ -161,8 +161,8 @@ function registerIpc(): void {
   handle('threads:create', (input: CreateThreadInput) =>
     client().createThread({ ...input, requestId: randomUUID() }),
   )
-  handle('threads:send', (threadId: string, text: string, delivery: Delivery) =>
-    client().sendMessage(threadId, text, delivery, randomUUID()),
+  handle('threads:send', (threadId: string, text: string, delivery: Delivery, modelId?: string | null) =>
+    client().sendMessage(threadId, text, delivery, randomUUID(), modelId ?? null),
   )
   handle('threads:interrupt', (threadId: string) => client().interrupt(threadId))
   handle('threads:archive', (threadId: string) => client().archiveThread(threadId))

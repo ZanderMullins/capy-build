@@ -12,8 +12,13 @@ const DELIVERIES: Array<{ id: Delivery; label: string; hint: string }> = [
 export function Composer({ disabled }: { disabled: boolean }) {
   const send = useStore((state) => state.send)
   const sending = useStore((state) => state.sending)
+  const models = useStore((state) => state.models)
+  const threadModel = useStore(
+    (state) => state.threads.find((thread) => thread.id === state.activeThreadId)?.lastModelId ?? null,
+  )
   const [text, setText] = useState('')
   const [delivery, setDelivery] = useState<Delivery>('interrupt')
+  const [modelId, setModelId] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -30,7 +35,7 @@ export function Composer({ disabled }: { disabled: boolean }) {
     const body = text.trim()
     if (!body || sending) return
     setText('')
-    void send(body, delivery)
+    void send(body, delivery, modelId || null)
   }
 
   return (
@@ -51,18 +56,33 @@ export function Composer({ disabled }: { disabled: boolean }) {
           }}
         />
         <div className="composer-actions">
-          <div className="segmented" role="group" aria-label="Delivery">
-            {DELIVERIES.map((option) => (
-              <button
-                key={option.id}
-                className={`segment${delivery === option.id ? ' segment-on' : ''}`}
-                title={option.hint}
-                onClick={() => setDelivery(option.id)}
-                type="button"
-              >
-                {option.label}
-              </button>
-            ))}
+          <div className="composer-left">
+            <div className="segmented" role="group" aria-label="Delivery">
+              {DELIVERIES.map((option) => (
+                <button
+                  key={option.id}
+                  className={`segment${delivery === option.id ? ' segment-on' : ''}`}
+                  title={option.hint}
+                  onClick={() => setDelivery(option.id)}
+                  type="button"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <select
+              className="mini-select"
+              value={modelId}
+              title="Model for this message"
+              onChange={(event) => setModelId(event.target.value)}
+            >
+              <option value="">{threadModel ? `Auto · ${threadModel}` : 'Auto model'}</option>
+              {models.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name}
+                </option>
+              ))}
+            </select>
           </div>
           <button className="primary-button" onClick={submit} disabled={disabled || sending || !text.trim()} type="button">
             <Icon name="send" size={15} />

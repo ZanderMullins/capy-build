@@ -163,8 +163,12 @@ export interface Settings {
   /** Alert when a single thread's running cost passes this many dollars. */
   costAlertThreshold: number
   themeId: string
+  /** Accent pair applied on top of the theme. */
+  accentId: string
   density: 'comfortable' | 'compact'
   showHeartbeats: boolean
+  pinnedThreadIds: string[]
+  sidebarFilter: 'all' | 'working' | 'needs-you'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -174,8 +178,11 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultMachineSize: 'medium',
   costAlertThreshold: 5,
   themeId: 'midnight',
+  accentId: 'aurora',
   density: 'comfortable',
   showHeartbeats: false,
+  pinnedThreadIds: [],
+  sidebarFilter: 'all',
 }
 
 export interface AuthState {

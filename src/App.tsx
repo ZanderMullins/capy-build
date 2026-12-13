@@ -1,6 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from './lib/store'
+import { Aurora } from './components/Aurora'
 import { CommandPalette } from './components/CommandPalette'
+import { Shortcuts } from './components/Shortcuts'
 import { Toasts } from './components/Toasts'
 import { AppearanceView } from './views/AppearanceView'
 import { ArmorView } from './views/ArmorView'
@@ -20,6 +22,7 @@ export function App() {
   const setPalette = useStore((state) => state.setPalette)
   const setView = useStore((state) => state.setView)
   const refreshThreads = useStore((state) => state.refreshThreads)
+  const [shortcuts, setShortcuts] = useState(false)
 
   useEffect(() => {
     void boot()
@@ -37,15 +40,29 @@ export function App() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(event.target.tagName)
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setPalette(true)
       }
-      if (event.key === 'Escape') setPalette(false)
+      if (event.key === 'Escape') {
+        setPalette(false)
+        setShortcuts(false)
+      }
+      if (event.key === '?' && !typing) {
+        event.preventDefault()
+        setShortcuts((current) => !current)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [setPalette])
+
+  useEffect(() => {
+    const open = () => setShortcuts(true)
+    window.addEventListener('capy:shortcuts', open)
+    return () => window.removeEventListener('capy:shortcuts', open)
+  }, [])
 
   useEffect(() => {
     const dispose = window.capy?.app.onCommand((command) => {
@@ -58,16 +75,20 @@ export function App() {
 
   if (!ready) {
     return (
-      <div className="splash">
-        <span className="brand-mark">⌘</span>
-        <p className="muted">Starting Capy Build…</p>
-      </div>
+      <>
+        <Aurora />
+        <div className="splash">
+          <span className="brand-mark">⌘</span>
+          <p className="muted">Starting Capy Build…</p>
+        </div>
+      </>
     )
   }
 
   if (!auth?.authenticated) {
     return (
       <>
+        <Aurora />
         <LoginView />
         <Toasts />
       </>
@@ -75,19 +96,23 @@ export function App() {
   }
 
   return (
-    <div className="app">
-      <Rail />
-      {view === 'threads' ? <ThreadList /> : null}
-      <main className="main">
-        {view === 'threads' ? <ThreadDetailView /> : null}
-        {view === 'new' ? <NewBuildView /> : null}
-        {view === 'registry' ? <RegistryView /> : null}
-        {view === 'armor' ? <ArmorView /> : null}
-        {view === 'appearance' ? <AppearanceView /> : null}
-        {view === 'settings' ? <SettingsView /> : null}
-      </main>
+    <>
+      <Aurora />
+      <div className="app">
+        <Rail />
+        {view === 'threads' ? <ThreadList /> : null}
+        <main className="main">
+          {view === 'threads' ? <ThreadDetailView /> : null}
+          {view === 'new' ? <NewBuildView /> : null}
+          {view === 'registry' ? <RegistryView /> : null}
+          {view === 'armor' ? <ArmorView /> : null}
+          {view === 'appearance' ? <AppearanceView /> : null}
+          {view === 'settings' ? <SettingsView /> : null}
+        </main>
+      </div>
       <CommandPalette />
+      <Shortcuts open={shortcuts} onClose={() => setShortcuts(false)} />
       <Toasts />
-    </div>
+    </>
   )
 }

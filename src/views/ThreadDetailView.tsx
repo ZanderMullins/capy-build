@@ -15,6 +15,8 @@ export function ThreadDetailView() {
   const stopThread = useStore((state) => state.stopThread)
   const renameThread = useStore((state) => state.renameThread)
   const loadOlder = useStore((state) => state.loadOlder)
+  const setView = useStore((state) => state.setView)
+  const setPalette = useStore((state) => state.setPalette)
   const threshold = useStore((state) => state.settings.costAlertThreshold)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
@@ -25,6 +27,17 @@ export function ThreadDetailView() {
         <div className="empty-mark">⌘</div>
         <h2>Pick a build</h2>
         <p className="muted">Choose a build on the left, or start a new one from a recipe.</p>
+        <div className="empty-actions">
+          <button className="primary-button" onClick={() => setView('new')} type="button">
+            <Icon name="hammer" size={15} />
+            New build
+          </button>
+          <button className="ghost-button" onClick={() => setPalette(true)} type="button">
+            <Icon name="search" size={15} />
+            Command palette
+            <kbd>⌘K</kbd>
+          </button>
+        </div>
       </div>
     )
   }
@@ -68,17 +81,30 @@ export function ThreadDetailView() {
           )}
           <div className="detail-sub">
             {thread ? <StatusPill status={thread.status} /> : null}
+            {feed.connection === 'open' ? (
+              <span className="chip chip-live">
+                <span className="pill-dot pulse" />
+                live
+              </span>
+            ) : (
+              <span className="chip">{feed.connection}</span>
+            )}
             <span className="chip">{thread?.lastModelId ?? 'default model'}</span>
             <span className={`chip${overThreshold ? ' chip-warn' : ''}`} title="This thread's spend">
               {money(cost)}
             </span>
-            <span className="muted small">
-              {feed.connection === 'open' ? 'live' : feed.connection} · updated{' '}
-              {relativeTime(thread?.lastActivityAt ?? thread?.updatedAt)}
-            </span>
+            <span className="muted small">updated {relativeTime(thread?.lastActivityAt ?? thread?.updatedAt)}</span>
           </div>
         </div>
         <div className="detail-actions">
+          <button
+            className="icon-button"
+            title="Keyboard shortcuts"
+            onClick={() => window.dispatchEvent(new CustomEvent('capy:shortcuts'))}
+            type="button"
+          >
+            <Icon name="keyboard" size={16} />
+          </button>
           <button className="ghost-button" onClick={() => void interrupt()} disabled={!running} type="button">
             <Icon name="bolt" size={15} />
             Interrupt

@@ -39,7 +39,7 @@ interface CapyBridge {
     get: (id: string) => Promise<unknown>
     messages: (id: string, params: { limit?: number; before?: string; after?: string }) => Promise<unknown>
     create: (input: CreateThreadInput) => Promise<unknown>
-    send: (id: string, text: string, delivery: Delivery) => Promise<unknown>
+    send: (id: string, text: string, delivery: Delivery, modelId?: string | null) => Promise<unknown>
     interrupt: (id: string) => Promise<unknown>
     archive: (id: string) => Promise<unknown>
     rename: (id: string, title: string) => Promise<unknown>
@@ -113,7 +113,8 @@ export const api = {
     messages: (id: string, params: { limit?: number; before?: string; after?: string } = {}) =>
       unwrap<TranscriptPage>(raw().threads.messages(id, params)),
     create: (input: CreateThreadInput) => unwrap<Thread>(raw().threads.create(input)),
-    send: (id: string, text: string, delivery: Delivery) => unwrap<{ id: string }>(raw().threads.send(id, text, delivery)),
+    send: (id: string, text: string, delivery: Delivery, modelId?: string | null) =>
+      unwrap<{ id: string }>(raw().threads.send(id, text, delivery, modelId)),
     interrupt: (id: string) => unwrap<{ id: string }>(raw().threads.interrupt(id)),
     archive: (id: string) => unwrap<{ id: string }>(raw().threads.archive(id)),
     rename: (id: string, title: string) => unwrap<Thread>(raw().threads.rename(id, title)),

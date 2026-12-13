@@ -15,6 +15,12 @@ const NAV: Array<{ id: View; label: string; icon: string }> = [
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ]
 
+const FILTERS: Array<{ id: 'all' | 'working' | 'needs-you'; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'working', label: 'Working' },
+  { id: 'needs-you', label: 'Needs you' },
+]
+
 export function Rail() {
   const view = useStore((state) => state.view)
   const setView = useStore((state) => state.setView)
@@ -46,14 +52,20 @@ export function Rail() {
   )
 }
 
-function ThreadRow({ thread, active }: { thread: Thread; active: boolean }) {
+function ThreadRow({ thread, active, pinned }: { thread: Thread; active: boolean; pinned: boolean }) {
   const openThread = useStore((state) => state.openThread)
+  const togglePin = useStore((state) => state.togglePin)
   const cost = creditsToDollars(thread.usage?.totalCredits ?? 0)
+
   return (
-    <button
+    <div
       className={`thread-row${active ? ' thread-row-on' : ''}`}
       onClick={() => void openThread(thread.id)}
-      type="button"
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') void openThread(thread.id)
+      }}
     >
       <div className="thread-row-top">
         <span className="thread-title">{thread.title ?? 'Untitled build'}</span>
@@ -69,8 +81,20 @@ function ThreadRow({ thread, active }: { thread: Thread; active: boolean }) {
             <span>{thread.crewCount} crew</span>
           </>
         ) : null}
+        <button
+          className={`icon-button thread-pin${pinned ? ' thread-pin-on' : ''}`}
+          style={{ width: 22, height: 22, marginLeft: 'auto' }}
+          title={pinned ? 'Unpin' : 'Pin to top'}
+          onClick={(event) => {
+            event.stopPropagation()
+            void togglePin(thread.id)
+          }}
+          type="button"
+        >
+          <Icon name="pin" size={13} />
+        </button>
       </div>
-    </button>
+    </div>
   )
 }
 
@@ -80,14 +104,38 @@ export function ThreadList() {
   const loading = useStore((state) => state.threadsLoading)
   const refresh = useStore((state) => state.refreshThreads)
   const setView = useStore((state) => state.setView)
+  const filter = useStore((state) => state.settings.sidebarFilter)
+  const pinnedIds = useStore((state) => state.settings.pinnedThreadIds)
+  const setFilter = useStore((state) => state.setFilter)
   const [query, setQuery] = useState('')
 
-  const visible = useMemo(() => {
+  const groups = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const listed = threads.filter((thread) => !thread.archived)
-    if (!needle) return listed
-    return listed.filter((thread) => (thread.title ?? '').toLowerCase().includes(needle) || thread.id.includes(needle))
-  }, [threads, query])
+    const listed = threads
+      .filter((thread) => !thread.archived)
+      .filter((thread) =>
+        filter === 'working'
+          ? thread.status === 'working'
+          : filter === 'needs-you'
+            ? Boolean(thread.needsYou) || thread.hasUnreads || thread.status === 'failed'
+            : true,
+      )
+      .filter(
+        (thread) =>
+          !needle || (thread.title ?? '').toLowerCase().includes(needle) || thread.id.toLowerCase().includes(needle),
+      )
+
+    const pinned = listed.filter((thread) => pinnedIds.includes(thread.id))
+    const working = listed.filter((thread) => !pinnedIds.includes(thread.id) && thread.status === 'working')
+    const rest = listed.filter(
+      (thread) => !pinnedIds.includes(thread.id) && thread.status !== 'working',
+    )
+    return [
+      { label: 'Pinned', items: pinned },
+      { label: 'Working now', items: working },
+      { label: 'Recent', items: rest },
+    ].filter((group) => group.items.length)
+  }, [threads, query, filter, pinnedIds])
 
   return (
     <aside className="threads">
@@ -113,18 +161,41 @@ export function ThreadList() {
         />
       </div>
 
+      <div className="filters">
+        {FILTERS.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            className={`filter-pill${filter === entry.id ? ' filter-pill-on' : ''}`}
+            onClick={() => void setFilter(entry.id)}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+
       <div className="threads-scroll">
-        {loading && !visible.length ? <div className="list-note">Loading builds…</div> : null}
-        {!loading && !visible.length ? (
+        {loading && !groups.length ? <div className="list-note">Loading builds…</div> : null}
+        {!loading && !groups.length ? (
           <div className="list-note">
-            <p>No builds yet.</p>
+            <p>{filter === 'all' ? 'No builds yet.' : 'Nothing in this view.'}</p>
             <button className="ghost-button" onClick={() => setView('new')} type="button">
-              Start your first build
+              Start a build
             </button>
           </div>
         ) : null}
-        {visible.map((thread) => (
-          <ThreadRow key={thread.id} thread={thread} active={thread.id === activeThreadId} />
+        {groups.map((group) => (
+          <div key={group.label}>
+            <div className="group-label">{group.label}</div>
+            {group.items.map((thread) => (
+              <ThreadRow
+                key={thread.id}
+                thread={thread}
+                active={thread.id === activeThreadId}
+                pinned={pinnedIds.includes(thread.id)}
+              />
+            ))}
+          </div>
         ))}
       </div>
     </aside>

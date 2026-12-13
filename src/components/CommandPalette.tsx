@@ -159,6 +159,18 @@ export function CommandPalette() {
           ))}
           {!filtered.length ? <div className="palette-empty">No matching command.</div> : null}
         </div>
+        <div className="palette-foot">
+          <span>
+            <kbd>↑</kbd> <kbd>↓</kbd> move
+          </span>
+          <span>
+            <kbd>↵</kbd> run
+          </span>
+          <span>
+            <kbd>esc</kbd> close
+          </span>
+          <span style={{ marginLeft: 'auto' }}>{filtered.length} commands</span>
+        </div>
       </div>
     </div>
   )

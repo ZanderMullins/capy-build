@@ -116,10 +116,12 @@ export class CapyClient {
     )
   }
 
-  sendMessage(threadId: string, text: string, delivery: Delivery, clientKey: string) {
+  sendMessage(threadId: string, text: string, delivery: Delivery, clientKey: string, modelId?: string | null) {
+    const body: Record<string, unknown> = { text, delivery, clientKey }
+    if (modelId) body.model = { modelId }
     return this.request<{ id: string; deduped: boolean }>(`/threads/${threadId}/message`, {
       method: 'POST',
-      body: JSON.stringify({ text, delivery, clientKey }),
+      body: JSON.stringify(body),
     })
   }
 

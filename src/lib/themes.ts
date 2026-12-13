@@ -103,12 +103,47 @@ export function resolveThemes(extra: Theme[] = []): Theme[] {
   return [...byId.values()]
 }
 
-export function applyTheme(theme: Theme | undefined): void {
+export interface Accent {
+  id: string
+  label: string
+  primary: string
+  secondary: string
+}
+
+export const ACCENTS: Accent[] = [
+  { id: 'aurora', label: 'Aurora', primary: '#7c8cff', secondary: '#4ad4b0' },
+  { id: 'plasma', label: 'Plasma', primary: '#ff6ec7', secondary: '#7c5cff' },
+  { id: 'solar', label: 'Solar', primary: '#ffb454', secondary: '#ff5d73' },
+  { id: 'cyan', label: 'Cyan', primary: '#22d3ee', secondary: '#6366f1' },
+  { id: 'lime', label: 'Lime', primary: '#a3e635', secondary: '#22c55e' },
+  { id: 'ice', label: 'Ice', primary: '#e2e8f0', secondary: '#94a3b8' },
+]
+
+export function resolveAccent(id: string | undefined): Accent {
+  return ACCENTS.find((accent) => accent.id === id) ?? ACCENTS[0]
+}
+
+export function applyTheme(theme: Theme | undefined, accentId?: string): void {
   const target = theme ?? BUILTIN_THEMES[0]
+  const accent = resolveAccent(accentId)
   const root = document.documentElement
   root.dataset.theme = target.id
   root.dataset.base = target.base
   for (const [key, value] of Object.entries(target.tokens)) {
     root.style.setProperty(key.startsWith('--') ? key : `--${key}`, value)
   }
+  root.style.setProperty('--accent', accent.primary)
+  root.style.setProperty('--accent-2', accent.secondary)
+  root.style.setProperty('--accent-soft', hexToRgba(accent.primary, 0.16))
+  root.style.setProperty('--accent-glow', hexToRgba(accent.primary, 0.35))
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '')
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean
+  const value = Number.parseInt(full, 16)
+  const r = (value >> 16) & 255
+  const g = (value >> 8) & 255
+  const b = value & 255
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }

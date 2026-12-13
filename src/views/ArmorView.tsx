@@ -5,6 +5,64 @@ import { useStore } from '../lib/store'
 import { Icon } from '../components/Icon'
 import { SpendChart } from '../components/SpendChart'
 
+function BudgetRing({ remaining, spent, unlimited }: { remaining: number | null; spent: number; unlimited: boolean }) {
+  const budget = unlimited || remaining === null ? null : remaining + spent
+  const ratio = budget && budget > 0 ? Math.min(1, Math.max(0, remaining! / budget)) : 1
+  const radius = 52
+  const circumference = 2 * Math.PI * radius
+
+  if (unlimited) {
+    return (
+      <div className="ring-wrap">
+        <div className="ring" style={{ width: 128, height: 128 }}>
+          <svg width="128" height="128" viewBox="0 0 128 128">
+            <circle cx="64" cy="64" r={radius} fill="none" stroke="var(--accent)" strokeWidth="11" opacity="0.85" />
+          </svg>
+          <div className="ring-label">
+            <span className="ring-value">∞</span>
+            <span className="ring-caption">unlimited</span>
+          </div>
+        </div>
+        <div className="muted small">No credit limit on this plan — spend still lives in the chart.</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="ring-wrap">
+      <div className="ring" style={{ width: 128, height: 128 }}>
+        <svg width="128" height="128" viewBox="0 0 128 128" style={{ transform: 'rotate(-90deg)' }}>
+          <circle cx="64" cy="64" r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="11" />
+          <circle
+            cx="64"
+            cy="64"
+            r={radius}
+            fill="none"
+            stroke="url(#ringGradient)"
+            strokeWidth="11"
+            strokeLinecap="round"
+            strokeDasharray={`${circumference * ratio} ${circumference}`}
+            style={{ transition: 'stroke-dasharray 600ms cubic-bezier(0.22,1,0.36,1)' }}
+          />
+          <defs>
+            <linearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="var(--accent)" />
+              <stop offset="100%" stopColor="var(--accent-2)" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div className="ring-label">
+          <span className="ring-value">{budget ? Math.round(ratio * 100) : 0}%</span>
+          <span className="ring-caption">left</span>
+        </div>
+      </div>
+      <div className="muted small">
+        {money(remaining)} of {money(budget)} left this period, {money(spent)} spent. The ring empties as credit burns.
+      </div>
+    </div>
+  )
+}
+
 export function ArmorView() {
   const balance = useStore((state) => state.balance)
   const series = useStore((state) => state.series)
@@ -16,6 +74,8 @@ export function ArmorView() {
   const refresh = useStore((state) => state.refreshUsage)
   const updateSettings = useStore((state) => state.updateSettings)
 
+  const spent = report?.totals.billedDollars ?? 0
+
   const perThread = useMemo(() => {
     if (!series) return []
     const totals = new Map<string, number>()
@@ -25,20 +85,28 @@ export function ArmorView() {
       totals.set(id, (totals.get(id) ?? 0) + item.billedDollars)
     }
     return [...totals.entries()]
-      .map(([id, dollars]) => ({
-        id,
-        dollars,
-        title: threads.find((thread) => thread.id === id)?.title ?? `Thread ${shortId(id)}`,
-        status: threads.find((thread) => thread.id === id)?.status ?? null,
-        updated: threads.find((thread) => thread.id === id)?.updatedAt ?? null,
-      }))
+      .map(([id, dollars]) => {
+        const thread = threads.find((entry) => entry.id === id)
+        return {
+          id,
+          dollars,
+          title: thread?.title ?? `Thread ${shortId(id)}`,
+          status: thread?.status ?? null,
+          updated: thread?.updatedAt ?? null,
+        }
+      })
       .sort((a, b) => b.dollars - a.dollars)
       .slice(0, 12)
   }, [series, threads])
 
+  const leaderboard = useMemo(() => {
+    const rows = (report?.models ?? []).map((entry) => ({ label: entry.label || entry.model, dollars: entry.dollars }))
+    const peak = Math.max(...rows.map((row) => row.dollars), 0.01)
+    return rows.sort((a, b) => b.dollars - a.dollars).slice(0, 5).map((row) => ({ ...row, share: row.dollars / peak }))
+  }, [report])
+
   const liveCost = useMemo(
-    () =>
-      threads.reduce((sum, thread) => sum + creditsToDollars(thread.usage?.totalCredits ?? 0), 0),
+    () => threads.reduce((sum, thread) => sum + creditsToDollars(thread.usage?.totalCredits ?? 0), 0),
     [threads],
   )
 
@@ -68,7 +136,7 @@ export function ArmorView() {
         <div className="stat">
           <span className="stat-label">Credit left</span>
           <span className="stat-value">
-            {balance ? (balance.unlimited ? 'Unlimited' : money(balance.remainingDollars)) : '—'}
+            {balance ? (balance.unlimited ? '∞' : money(balance.remainingDollars)) : '—'}
           </span>
           <span className="stat-foot muted small">
             {balance?.periodEnd ? `renews ${new Date(balance.periodEnd).toLocaleDateString()}` : 'no billing period'}
@@ -76,10 +144,8 @@ export function ArmorView() {
         </div>
         <div className="stat">
           <span className="stat-label">Billed this window</span>
-          <span className="stat-value">{money(report?.totals.billedDollars ?? 0)}</span>
-          <span className="stat-foot muted small">
-            {report ? `${report.from} → ${report.to}` : 'no window yet'}
-          </span>
+          <span className="stat-value">{money(spent)}</span>
+          <span className="stat-foot muted small">{report ? `${report.from} → ${report.to}` : 'no window yet'}</span>
         </div>
         <div className="stat">
           <span className="stat-label">Tokens in / out</span>
@@ -97,12 +163,40 @@ export function ArmorView() {
         </div>
       </div>
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Daily spend</h2>
-          <span className="muted small">{series ? `${series.items.length} buckets · ${series.currency}` : 'no data'}</span>
+      <div className="two-col">
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Daily spend</h2>
+            <span className="muted small">{series ? `${series.items.length} buckets · ${series.currency}` : 'no data'}</span>
+          </div>
+          <SpendChart series={series} threshold={settings.costAlertThreshold} />
         </div>
-        <SpendChart series={series} threshold={settings.costAlertThreshold} />
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Budget</h2>
+            <span className="muted small">{balance?.currency ?? 'USD'}</span>
+          </div>
+          <BudgetRing
+            remaining={balance?.remainingDollars ?? null}
+            spent={spent}
+            unlimited={balance?.unlimited ?? false}
+          />
+          <div className="leader">
+            {leaderboard.length ? (
+              leaderboard.map((row) => (
+                <div className="leader-row" key={row.label}>
+                  <span>{row.label}</span>
+                  <span className="mono-cost">{money(row.dollars)}</span>
+                  <div className="leader-bar">
+                    <div className="leader-fill" style={{ width: `${Math.max(4, row.share * 100)}%` }} />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <span className="muted small">No model spend in this window.</span>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="two-col">
@@ -164,7 +258,9 @@ export function ArmorView() {
 
           {expensiveModel.length ? (
             <div className="hint-card">
-              <strong>{expensiveModel.length} running build{expensiveModel.length > 1 ? 's' : ''} on a non-cheap model</strong>
+              <strong>
+                {expensiveModel.length} running build{expensiveModel.length > 1 ? 's' : ''} on a non-cheap model
+              </strong>
               <span className="muted small">
                 {expensiveModel.join(', ')} — consider steering mechanical steps to{' '}
                 {settings.mechanicalModelId ?? 'a cheaper model'}.

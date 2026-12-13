@@ -17,7 +17,8 @@ contextBridge.exposeInMainWorld('capy', {
     get: (threadId: string) => invoke('threads:get', threadId),
     messages: (threadId: string, params: unknown) => invoke('threads:messages', threadId, params),
     create: (input: unknown) => invoke('threads:create', input),
-    send: (threadId: string, text: string, delivery: string) => invoke('threads:send', threadId, text, delivery),
+    send: (threadId: string, text: string, delivery: string, modelId?: string | null) =>
+      invoke('threads:send', threadId, text, delivery, modelId),
     interrupt: (threadId: string) => invoke('threads:interrupt', threadId),
     archive: (threadId: string) => invoke('threads:archive', threadId),
     rename: (threadId: string, title: string) => invoke('threads:rename', threadId, title),

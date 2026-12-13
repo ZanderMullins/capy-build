@@ -25,6 +25,9 @@ const PATHS: Record<string, string> = {
   file: 'M13 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V8l-5-5zM13 3v5h5',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6',
+  pin: 'M12 3l2.6 5.8 6.4.7-4.8 4.3 1.3 6.2-5.5-3.2-5.5 3.2 1.3-6.2L3 9.5l6.4-.7L12 3z',
+  keyboard: 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10',
+  coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v10M9.5 9.5h3.2a1.8 1.8 0 0 1 0 3.6H9.5M9.5 13.1h4',
 }
 
 interface IconProps extends SVGProps<SVGSVGElement> {
