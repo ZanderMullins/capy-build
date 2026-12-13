@@ -365,6 +365,22 @@
     max-width: none;
   }
 
+  .detail-sub {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .detail-sub::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toast {
+    background: var(--panel);
+    box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
+  }
+
   .detail-sub .muted.small {
     display: none;
   }
