@@ -10,3 +10,6 @@ build-token
 web/.next/
 web/out/
 web/node_modules/
+
+# next build cache
+web/tsconfig.tsbuildinfo

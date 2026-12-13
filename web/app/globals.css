@@ -300,6 +300,10 @@ a:hover {
   z-index: 1;
 }
 
+.app.app-solo {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
 .rail {
   position: relative;
   z-index: 2;

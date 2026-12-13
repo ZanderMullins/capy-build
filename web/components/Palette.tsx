@@ -7,11 +7,14 @@ import { RECIPES } from '@/lib/templates'
 import { ACCENTS, THEMES } from '@/lib/themes'
 
 const VIEWS: Array<{ view: View; label: string }> = [
+  { view: 'home', label: 'Go home' },
   { view: 'builds', label: 'Go to builds' },
   { view: 'new', label: 'Start a new build' },
   { view: 'projects', label: 'Open projects' },
   { view: 'automations', label: 'Open automations' },
   { view: 'addons', label: 'Browse add-ons' },
+  { view: 'models', label: 'Browse models' },
+  { view: 'docks', label: 'Open machines' },
   { view: 'armor', label: 'Open token armor' },
   { view: 'appearance', label: 'Open appearance' },
   { view: 'settings', label: 'Open settings' },

@@ -30,12 +30,15 @@ import {
 import { applyTheme } from './themes'
 
 export type View =
+  | 'home'
   | 'builds'
   | 'new'
   | 'projects'
   | 'issues'
   | 'captains'
   | 'reviews'
+  | 'models'
+  | 'docks'
   | 'automations'
   | 'addons'
   | 'armor'
@@ -117,6 +120,7 @@ interface State {
   markUnread: (threadId: string) => Promise<void>
   unarchiveThread: (threadId: string) => Promise<void>
   createBuild: (input: BuildInput) => Promise<string | null>
+  quickStart: (text: string) => Promise<string | null>
   loadModels: () => Promise<void>
   refreshUsage: () => Promise<void>
   loadProjects: () => Promise<void>
@@ -444,6 +448,28 @@ export const useApp = create<State>()((set, get) => ({
     const active = get().activeThreadId
     if (active) closeStream(active)
     set({ activeThreadId: null })
+  },
+
+  quickStart: async (text) => {
+    const body = text.trim()
+    if (!body) return null
+    const title = body.split(/\s+/).slice(0, 8).join(' ').replace(/[.,;:]$/, '').slice(0, 64)
+    try {
+      const thread = await api.threads.create({
+        title,
+        message: body,
+        modelId: get().settings.defaultModelId,
+        machineSize: get().settings.defaultMachineSize,
+        projectId: null,
+      })
+      set((state) => ({ threads: [thread, ...state.threads] }))
+      void get().openThread(thread.id)
+      return thread.id
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+      return null
+    }
   },
 
   send: async (text, delivery, modelId, files) => {
