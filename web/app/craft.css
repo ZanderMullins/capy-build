@@ -562,8 +562,12 @@ html[data-base='light'] {
 
 /* ---------- motion & micro-detail ---------- */
 
-.msg { animation: turn-in 200ms var(--ease-out) both; }
-@keyframes turn-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* Entrance motion belongs to work that is arriving, not to every row that
+   scrolls into view: animating 200 windowed blocks is a scroll tax. */
+.turn[data-live='true'], .msg-user[data-fresh='true'], .tool-run[data-live='true'] {
+  animation: turn-in 220ms var(--ease-out) both;
+}
+@keyframes turn-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 .palette { animation: palette-in 90ms var(--ease-out) both; transform-origin: 50% 24%; }
 @keyframes palette-in { from { opacity: 0; transform: scale(0.985) translateY(-2px); } to { opacity: 1; transform: none; } }
@@ -832,3 +836,12 @@ kbd {
 
 /* page bottom clears the docked composer */
 .home-wrap .page-inner, .page-inner { padding-bottom: 132px; }
+
+/* Windowing containment follows the new block structure: turns and tool runs
+   are the units that scroll now, so they get the same paint containment the
+   per-message rows used to. */
+.turn, .tool-run, .artifact, .msg, .tool-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
+}
+.turn { contain-intrinsic-size: auto 260px; }
