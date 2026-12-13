@@ -15,6 +15,10 @@ export function ThreadMenu({ threadId, archived }: { threadId: string; archived:
   const markUnread = useApp((state) => state.markUnread)
   const stopThread = useApp((state) => state.stopThread)
   const unarchive = useApp((state) => state.unarchiveThread)
+  const toggleSubscription = useApp((state) => state.toggleSubscription)
+  const subscribed = useApp(
+    (state) => (state.threads.find((thread) => thread.id === threadId) as any)?.subscribed ?? false,
+  )
 
   useEffect(() => {
     if (!open) return undefined
@@ -48,6 +52,14 @@ export function ThreadMenu({ threadId, archived }: { threadId: string; archived:
           <button type="button" className="menu-item" onClick={() => run(() => markUnread(threadId))}>
             <Icon name="check" size={14} />
             Mark unread
+          </button>
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => run(() => toggleSubscription(threadId, Boolean(subscribed)))}
+          >
+            <Icon name="bell" size={14} />
+            {subscribed ? 'Unsubscribe' : 'Subscribe'}
           </button>
           <div className="menu-sep" />
           {archived ? (

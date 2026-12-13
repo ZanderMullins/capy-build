@@ -13,6 +13,13 @@ export default function IssuesPage() {
   const projects = useApp((state) => state.projects)
   const load = useApp((state) => state.loadIssues)
   const create = useApp((state) => state.createIssue)
+  const detail = useApp((state) => state.issueDetail)
+  const comments = useApp((state) => state.issueComments)
+  const openIssue = useApp((state) => state.openIssue)
+  const addComment = useApp((state) => state.addIssueComment)
+  const updateState = useApp((state) => state.updateIssueState)
+  const clearDetail = useApp((state) => state.clearIssue)
+
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -20,15 +27,16 @@ export default function IssuesPage() {
   const [projectId, setProjectId] = useState('')
   const [filter, setFilter] = useState<'open' | 'all'>('open')
   const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState('')
 
   useEffect(() => {
     if (!projectId && projects.length) setProjectId(projects[0].id)
   }, [projects, projectId])
 
-  const visible = useMemo(() => {
-    if (filter === 'all') return issues
-    return issues.filter((issue) => issue.state?.type !== 'closed')
-  }, [issues, filter])
+  const visible = useMemo(
+    () => (filter === 'all' ? issues : issues.filter((issue) => issue.state?.type !== 'closed')),
+    [issues, filter],
+  )
 
   const ready = Boolean(projectId && title.trim())
 
@@ -49,7 +57,7 @@ export default function IssuesPage() {
       <header className="page-head">
         <div>
           <h1>Issues</h1>
-          <p className="muted">The work that each build delivers, tracked in the same project the build runs in.</p>
+          <p className="muted">The work each build delivers, tracked in the project the build runs in.</p>
         </div>
         <div className="page-actions">
           <button className="ghost-button" onClick={() => void load()} type="button">
@@ -93,7 +101,11 @@ export default function IssuesPage() {
             </label>
             <label className="field field-wide">
               <span className="field-label">Title</span>
-              <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Invoice totals parse as zero when the row ends with a dash" />
+              <input
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Invoice totals parse as zero when the row ends with a dash"
+              />
             </label>
             <label className="field field-wide">
               <span className="field-label">Description</span>
@@ -113,22 +125,25 @@ export default function IssuesPage() {
       ) : null}
 
       <div className="filter-row">
-        {(['open', 'all'] as const).map((entry) => (
-          <button
-            key={entry}
-            type="button"
-            className={`filter${filter === entry ? ' filter-on' : ''}`}
-            onClick={() => setFilter(entry)}
-          >
-            {entry === 'open' ? `Open (${visible.length})` : `All (${issues.length})`}
-          </button>
-        ))}
-        <span className="muted small installed-count">{issues.length} tracked</span>
+        <button
+          type="button"
+          className={`filter${filter === 'open' ? ' filter-on' : ''}`}
+          onClick={() => setFilter('open')}
+        >
+          Open ({issues.filter((issue) => issue.state?.type !== 'closed').length})
+        </button>
+        <button
+          type="button"
+          className={`filter${filter === 'all' ? ' filter-on' : ''}`}
+          onClick={() => setFilter('all')}
+        >
+          All ({issues.length})
+        </button>
       </div>
 
       <div className="addon-list">
         {visible.map((issue) => (
-          <button key={issue.id} className="issue-row" type="button">
+          <button key={issue.id} className="issue-row" type="button" onClick={() => void openIssue(issue.code)}>
             <span className="issue-code">{issue.code}</span>
             <span>{issue.title}</span>
             <span className="muted small">{issue.priority ?? ''}</span>
@@ -142,6 +157,71 @@ export default function IssuesPage() {
           </div>
         ) : null}
       </div>
+
+      {detail ? (
+        <aside className="issue-drawer">
+          <div className="inspector-head">
+            <span className="mono-list">{detail.code}</span>
+            <button className="icon-button" type="button" onClick={clearDetail} aria-label="Close">
+              <Icon name="x" size={14} />
+            </button>
+          </div>
+          <div className="issue-drawer-body">
+            <h2 className="issue-drawer-title">{detail.title}</h2>
+            <div className="card-meta">
+              <span className="muted small">{detail.priority ?? 'normal'}</span>
+              {detail.state?.name ? <span className="issue-state">{detail.state.name}</span> : null}
+            </div>
+
+            <label className="field">
+              <span className="field-label">State</span>
+              <select
+                value={detail.state?.id ?? ''}
+                onChange={(event) => void updateState(detail.code, event.target.value)}
+              >
+                {states.map((state) => (
+                  <option key={state.id} value={state.id}>
+                    {state.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {detail.description ? <p className="issue-body">{detail.description}</p> : null}
+
+            <div className="group-label">Comments</div>
+            {comments.length ? (
+              comments.map((comment: any) => (
+                <div className="comment" key={comment.id}>
+                  <div className="row-meta">
+                    <span className="row-who">{comment.author?.name ?? 'someone'}</span>
+                    <span className="row-time">{relativeTime(comment.createdAt)}</span>
+                  </div>
+                  <p>{comment.body}</p>
+                </div>
+              ))
+            ) : (
+              <p className="muted small">No comments yet.</p>
+            )}
+
+            <div className="field">
+              <textarea rows={3} value={draft} placeholder="Leave a comment" onChange={(event) => setDraft(event.target.value)} />
+              <button
+                className="primary-button"
+                type="button"
+                disabled={!draft.trim()}
+                onClick={async () => {
+                  await addComment(detail.code, draft.trim())
+                  setDraft('')
+                }}
+              >
+                <Icon name="send" size={14} />
+                Comment
+              </button>
+            </div>
+          </div>
+        </aside>
+      ) : null}
     </section>
   )
 }

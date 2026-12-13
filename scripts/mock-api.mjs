@@ -121,6 +121,7 @@ const attachments = {
 
 const uploads = new Map()
 const issues = []
+const reviewRounds = new Map()
 
 const threads = [
   {
@@ -411,6 +412,139 @@ const server = createServer(async (req, res) => {
   }
 
   if (path === '/projects') return json(res, 200, { items: projects })
+
+  if (path === '/captains' && method === 'GET') {
+    return json(res, 200, {
+      items: [
+        {
+          id: 'cap_mock_1',
+          projectId: 'proj_mock_ledger',
+          title: 'Ledger shipping captain',
+          status: 'working',
+          archived: false,
+          usage: usage(3200, 900),
+          createdAt: now(),
+          updatedAt: now(),
+          lastActivityAt: now(),
+        },
+      ],
+    })
+  }
+  if (path === '/captains' && method === 'POST') {
+    const body = await readBody(req)
+    return json(res, 200, {
+      id: id('cap_mock_'),
+      projectId: body.projectId ?? null,
+      title: body.name,
+      status: 'idle',
+      archived: false,
+      usage: usage(0, 0),
+      createdAt: now(),
+      updatedAt: now(),
+      lastActivityAt: now(),
+    })
+  }
+
+  if (path === '/reviews' && method === 'POST') {
+    const body = await readBody(req)
+    const requestId = id('rev_req_')
+    reviewRounds.set(requestId, {
+      requestId,
+      reviewId: id('rev_'),
+      repo: body.repo,
+      prNumber: body.prNumber,
+      status: 'running',
+      headSha: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+      findings: [],
+    })
+    setTimeout(() => {
+      const round = reviewRounds.get(requestId)
+      if (!round) return
+      round.status = 'completed'
+      round.findings = [
+        {
+          id: 'f1',
+          severity: 'high',
+          summary: 'The retry loop can spin forever when the upstream 5xx never clears.',
+          file: 'src/lib/retry.ts',
+          status: 'open',
+        },
+        {
+          id: 'f2',
+          severity: 'medium',
+          summary: 'The new handler swallows a rejected promise, so failures never surface.',
+          file: 'src/routes/webhook.ts',
+          status: 'open',
+        },
+        { id: 'f3', severity: 'low', summary: 'Prefer a named type over an inline object here.', file: 'src/types.ts', status: 'open' },
+      ]
+    }, 3200)
+    return json(res, 200, {
+      reviewId: id('rev_'),
+      requestId,
+      threadId: 'jam_mock_ledger',
+      headSha: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+      adopted: false,
+    })
+  }
+  const roundMatch = path.match(/^\/reviews\/rounds\/([^/]+)$/)
+  if (roundMatch) {
+    const round = reviewRounds.get(roundMatch[1])
+    return round ? json(res, 200, round) : json(res, 404, { _tag: 'capy/ReviewRoundNotFound' })
+  }
+
+  const issueMatch = path.match(/^\/issues\/([A-Z]+-\d+)$/)
+  if (issueMatch && method === 'GET') {
+    const found = issues.find((entry) => entry.code === issueMatch[1])
+    return json(
+      res,
+      200,
+      found ?? {
+        id: 'iss_12',
+        code: issueMatch[1],
+        number: 12,
+        projectId: 'proj_mock_ledger',
+        title: 'Totals with a trailing dash parse as zero',
+        state: { id: 'st_prog', name: 'In progress', type: 'open' },
+        priority: 'high',
+        dueAt: null,
+        description: 'Invoices where the total row ends with a dash are parsed as 0.00 instead of the carried subtotal.',
+      },
+    )
+  }
+  if (issueMatch && method === 'PATCH') {
+    const body = await readBody(req)
+    const found = issues.find((entry) => entry.code === issueMatch[1])
+    const updated = found ?? {
+      id: 'iss_12',
+      code: issueMatch[1],
+      title: 'Totals with a trailing dash parse as zero',
+      priority: 'high',
+    }
+    if (body.stateId) updated.state = { id: body.stateId, name: body.stateId === 'st_done' ? 'Done' : 'In progress', type: body.stateId === 'st_done' ? 'closed' : 'open' }
+    return json(res, 200, updated)
+  }
+  const commentsMatch = path.match(/^\/issues\/([A-Z]+-\d+)\/comments$/)
+  if (commentsMatch && method === 'GET') {
+    return json(res, 200, {
+      items: [
+        {
+          id: 'c1',
+          author: { name: 'Maya Chen' },
+          body: 'Reproduced on the March batch — every invoice with a dash total is off by the freight line.',
+          createdAt: now(),
+        },
+      ],
+    })
+  }
+  if (commentsMatch && method === 'POST') {
+    const body = await readBody(req)
+    return json(res, 200, { id: id('c_'), author: { name: 'you' }, body: body.body, createdAt: now() })
+  }
+
+  if (/^\/threads\/[^/]+\/(subscribe|unsubscribe|join|takeover)$/.test(path)) {
+    return json(res, 200, { ok: true })
+  }
 
   if (path === '/folders') {
     return json(res, 200, {

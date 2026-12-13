@@ -16,6 +16,8 @@ const NAV: Array<{ view: View; label: string; icon: string; href: string }> = [
   { view: 'new', label: 'New build', icon: 'plus', href: '/new' },
   { view: 'projects', label: 'Projects', icon: 'cube', href: '/projects' },
   { view: 'issues', label: 'Issues', icon: 'clipboard', href: '/issues' },
+  { view: 'captains', label: 'Captains', icon: 'users', href: '/captains' },
+  { view: 'reviews', label: 'Reviews', icon: 'shield', href: '/reviews' },
   { view: 'automations', label: 'Automations', icon: 'clock', href: '/automations' },
   { view: 'addons', label: 'Add-ons', icon: 'grid', href: '/addons' },
   { view: 'armor', label: 'Token armor', icon: 'gauge', href: '/armor' },

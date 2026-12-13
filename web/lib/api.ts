@@ -154,6 +154,41 @@ export const api = {
     envVars: (projectId: string) =>
       call<{ items: EnvVar[] }>(`/projects/${projectId}/environment-variables`),
   },
+  captains: {
+    list: () => call<{ items: any[] }>('/captains'),
+    create: (input: { name: string; brief?: string; projectId?: string }) =>
+      call<any>('/captains', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, requestId: crypto.randomUUID() }),
+      }),
+    crew: (captainId: string) => call<{ items: any[] }>(`/captains/${captainId}/crew`),
+    digest: (captainId: string) => call<any>(`/captains/${captainId}/digest`),
+  },
+  reviews: {
+    start: (input: { repo: string; prNumber: number; effort?: string; tier?: string }) =>
+      call<{ reviewId: string; requestId: string; threadId: string; headSha: string }>('/reviews', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, idempotencyKey: crypto.randomUUID() }),
+      }),
+    round: (requestId: string) => call<any>(`/reviews/rounds/${requestId}`),
+    pull: (repo: string, prNumber: number) =>
+      call<any>(`/reviews/pulls${query({ repo, prNumber })}`),
+    settings: () => call<any>('/review-settings'),
+  },
+  issuesDetail: {
+    get: (code: string) => call<any>(`/issues/${code}`),
+    comments: (code: string) => call<{ items: any[] }>(`/issues/${code}/comments`),
+    comment: (code: string, body: string) =>
+      call<any>(`/issues/${code}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
+    update: (code: string, patch: Record<string, unknown>) =>
+      call<any>(`/issues/${code}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  },
+  threadExtras: {
+    subscribe: (id: string) => call<any>(`/threads/${id}/subscribe`, { method: 'POST' }),
+    unsubscribe: (id: string) => call<any>(`/threads/${id}/unsubscribe`, { method: 'POST' }),
+    join: (id: string) => call<any>(`/threads/${id}/join`, { method: 'POST' }),
+    takeover: (id: string) => call<any>(`/threads/${id}/takeover`, { method: 'POST' }),
+  },
   folders: {
     list: () => call<{ items: Folder[] }>('/folders'),
     file: (folderId: string, threadIds: string[]) =>

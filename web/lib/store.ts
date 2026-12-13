@@ -34,6 +34,8 @@ export type View =
   | 'new'
   | 'projects'
   | 'issues'
+  | 'captains'
+  | 'reviews'
   | 'automations'
   | 'addons'
   | 'armor'
@@ -79,6 +81,11 @@ interface State {
   automations: Automation[]
   subagents: Record<string, Subagent[]>
   attachments: Record<string, ThreadAttachment[]>
+  captains: any[]
+  reviewRound: any | null
+  reviewError: string | null
+  issueDetail: any | null
+  issueComments: any[]
   folders: Folder[]
   issues: Issue[]
   issueStates: IssueState[]
@@ -118,6 +125,15 @@ interface State {
   }) => Promise<boolean>
   loadSubagents: (threadId: string) => Promise<void>
   loadAttachments: (threadId: string) => Promise<void>
+  loadCaptains: () => Promise<void>
+  createCaptain: (input: { name: string; brief?: string; projectId?: string }) => Promise<boolean>
+  startReview: (input: { repo: string; prNumber: number; effort?: string; tier?: string }) => Promise<void>
+  pollRound: (requestId: string) => Promise<void>
+  openIssue: (code: string) => Promise<void>
+  clearIssue: () => void
+  addIssueComment: (code: string, body: string) => Promise<void>
+  updateIssueState: (code: string, stateId: string) => Promise<void>
+  toggleSubscription: (threadId: string, subscribed: boolean) => Promise<void>
   loadFolders: () => Promise<void>
   selectFolder: (folderId: string | null) => void
   fileThread: (folderId: string, threadId: string) => Promise<void>
@@ -197,6 +213,11 @@ export const useApp = create<State>()((set, get) => ({
   automations: [],
   subagents: {},
   attachments: {},
+  captains: [],
+  reviewRound: null,
+  reviewError: null,
+  issueDetail: null,
+  issueComments: [],
   folders: [],
   issues: [],
   issueStates: [],
@@ -228,6 +249,7 @@ export const useApp = create<State>()((set, get) => ({
           get().loadAutomations(),
           get().loadFolders(),
           get().loadIssues(),
+          get().loadCaptains(),
           get().loadRegistry(),
         ])
       }
@@ -551,6 +573,101 @@ export const useApp = create<State>()((set, get) => ({
       set((state) => ({ attachments: { ...state.attachments, [threadId]: page.items } }))
     } catch {
       /* none */
+    }
+  },
+
+  loadCaptains: async () => {
+    try {
+      const result = await api.captains.list()
+      set({ captains: result.items })
+    } catch {
+      /* captains can be scoped out */
+    }
+  },
+
+  createCaptain: async (input) => {
+    try {
+      const captain = await api.captains.create(input)
+      set((state) => ({ captains: [captain, ...state.captains] }))
+      get().toast('good', 'Captain created', captain.title ?? 'Your Captain is ready.')
+      return true
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+      return false
+    }
+  },
+
+  startReview: async (input) => {
+    set({ reviewError: null, reviewRound: { status: 'pending', repo: input.repo, prNumber: input.prNumber } })
+    try {
+      const started = await api.reviews.start(input)
+      await get().pollRound(started.requestId)
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const round = get().reviewRound
+        if (!round || round.status === 'completed' || round.status === 'failed') break
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+        await get().pollRound(started.requestId)
+      }
+    } catch (error) {
+      const described = describe(error)
+      set({ reviewError: described.body ?? described.title, reviewRound: null })
+    }
+  },
+
+  pollRound: async (requestId) => {
+    try {
+      const round = await api.reviews.round(requestId)
+      set({ reviewRound: round.round ?? round })
+    } catch {
+      /* keep the last good round */
+    }
+  },
+
+  clearIssue: () => set({ issueDetail: null, issueComments: [] }),
+
+  openIssue: async (code) => {
+    set({ issueDetail: { code, loading: true }, issueComments: [] })
+    try {
+      const [issue, comments] = await Promise.all([api.issuesDetail.get(code), api.issuesDetail.comments(code)])
+      set({ issueDetail: issue.issue ?? issue, issueComments: comments.items })
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+      set({ issueDetail: null })
+    }
+  },
+
+  addIssueComment: async (code, body) => {
+    try {
+      await api.issuesDetail.comment(code, body)
+      const comments = await api.issuesDetail.comments(code)
+      set({ issueComments: comments.items })
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  updateIssueState: async (code, stateId) => {
+    try {
+      const updated = await api.issuesDetail.update(code, { stateId })
+      set({ issueDetail: updated.issue ?? updated })
+      await get().loadIssues()
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  toggleSubscription: async (threadId, subscribed) => {
+    try {
+      if (subscribed) await api.threadExtras.unsubscribe(threadId)
+      else await api.threadExtras.subscribe(threadId)
+      get().toast('info', subscribed ? 'Unsubscribed' : 'Subscribed', 'Notifications for this thread updated.')
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
     }
   },
 

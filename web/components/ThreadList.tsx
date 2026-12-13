@@ -18,6 +18,8 @@ const FILTERS: Array<{ id: 'all' | 'working' | 'needs-you'; label: string }> = [
 const LINKS: Array<{ view: View; href: string; label: string; icon: string }> = [
   { view: 'projects', href: '/projects', label: 'Projects', icon: 'cube' },
   { view: 'issues', href: '/issues', label: 'Issues', icon: 'clipboard' },
+  { view: 'captains', href: '/captains', label: 'Captains', icon: 'users' },
+  { view: 'reviews', href: '/reviews', label: 'Reviews', icon: 'shield' },
   { view: 'automations', href: '/automations', label: 'Automations', icon: 'clock' },
   { view: 'addons', href: '/addons', label: 'Add-ons', icon: 'grid' },
   { view: 'armor', href: '/armor', label: 'Token armor', icon: 'gauge' },
