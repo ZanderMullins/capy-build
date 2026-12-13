@@ -31,12 +31,18 @@ echo "→ building"
 npm run build >/tmp/preview-build.log 2>&1 || { tail -30 /tmp/preview-build.log; exit 1; }
 
 echo "→ restarting preview"
-if [ -f "$LOG_DIR/next.pid" ]; then kill "$(cat "$LOG_DIR/next.pid")" 2>/dev/null || true; fi
-if [ -f "$LOG_DIR/demo.pid" ]; then kill "$(cat "$LOG_DIR/demo.pid")" 2>/dev/null || true; fi
-pkill -f "next start -p $PORT" 2>/dev/null || true
+# Kill by what holds the port, not by command line: next renames its process
+# title, so a pattern match leaves the old server holding the socket and the
+# fresh supervisor dies on EADDRINUSE while stale output keeps being served.
+pkill -f "ops/deploy/preview.sh" 2>/dev/null || true
+for port in "$PORT" "${CAPY_PREVIEW_DEMO_PORT:-8787}"; do
+  for holder in $(ss -ltnp 2>/dev/null | grep ":$port " | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+    kill "$holder" 2>/dev/null || true
+  done
+done
 pkill -f "scripts/mock-api.mjs" 2>/dev/null || true
-sleep 1
-setsid "$ROOT/ops/deploy/preview.sh" >/dev/null 2>&1 &
+sleep 2
+(setsid "$ROOT/ops/deploy/preview.sh" </dev/null >/dev/null 2>&1 &)
 
 echo "→ waiting for the port"
 for i in $(seq 1 45); do
