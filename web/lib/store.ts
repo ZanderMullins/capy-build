@@ -8,6 +8,10 @@ import {
   DEFAULT_SETTINGS,
   creditsToDollars,
   type Automation,
+  type EnvVar,
+  type Folder,
+  type Issue,
+  type IssueState,
   type AutomationTrigger,
   type Delivery,
   type MachineSize,
@@ -25,7 +29,16 @@ import {
 } from './types'
 import { applyTheme } from './themes'
 
-export type View = 'builds' | 'new' | 'projects' | 'automations' | 'addons' | 'armor' | 'appearance' | 'settings'
+export type View =
+  | 'builds'
+  | 'new'
+  | 'projects'
+  | 'issues'
+  | 'automations'
+  | 'addons'
+  | 'armor'
+  | 'appearance'
+  | 'settings'
 
 export interface Toast {
   id: number
@@ -66,6 +79,11 @@ interface State {
   automations: Automation[]
   subagents: Record<string, Subagent[]>
   attachments: Record<string, ThreadAttachment[]>
+  folders: Folder[]
+  issues: Issue[]
+  issueStates: IssueState[]
+  envVars: Record<string, EnvVar[]>
+  activeFolderId: string | null
   registry: AddonManifest[]
   installed: string[]
   inspectorOpen: boolean
@@ -100,6 +118,13 @@ interface State {
   }) => Promise<boolean>
   loadSubagents: (threadId: string) => Promise<void>
   loadAttachments: (threadId: string) => Promise<void>
+  loadFolders: () => Promise<void>
+  selectFolder: (folderId: string | null) => void
+  fileThread: (folderId: string, threadId: string) => Promise<void>
+  loadIssues: () => Promise<void>
+  createIssue: (input: { projectId: string; title: string; description?: string; priority?: string }) => Promise<boolean>
+  loadEnvVars: (projectId: string) => Promise<void>
+  editMessage: (messageId: string, text: string) => Promise<void>
   loadRegistry: () => Promise<void>
   installAddon: (name: string) => void
   toggleInspector: (open?: boolean) => void
@@ -172,6 +197,11 @@ export const useApp = create<State>()((set, get) => ({
   automations: [],
   subagents: {},
   attachments: {},
+  folders: [],
+  issues: [],
+  issueStates: [],
+  envVars: {},
+  activeFolderId: null,
   registry: [],
   installed: [],
   inspectorOpen: true,
@@ -183,7 +213,8 @@ export const useApp = create<State>()((set, get) => ({
     const settings = loadSettings()
     applyTheme(settings.themeId, settings.accentId)
     document.documentElement.dataset.density = settings.density
-    set({ settings, installed: loadInstalled() })
+    const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 1181px)').matches
+    set({ settings, installed: loadInstalled(), inspectorOpen: wide })
 
     try {
       const session = (await fetch('/api/session').then((response) => response.json())) as SessionState
@@ -195,6 +226,8 @@ export const useApp = create<State>()((set, get) => ({
           get().loadModels(),
           get().loadProjects(),
           get().loadAutomations(),
+          get().loadFolders(),
+          get().loadIssues(),
           get().loadRegistry(),
         ])
       }
@@ -299,7 +332,14 @@ export const useApp = create<State>()((set, get) => ({
       const events = ['status', 'transcript', 'run', 'turn', 'assistant', 'tool_call', 'done', 'error', 'heartbeat'] as const
       for (const name of events) {
         source.addEventListener(name, (message) => {
-          const payload = JSON.parse((message as MessageEvent<string>).data) as Record<string, unknown>
+          const raw = (message as MessageEvent<string>).data
+          if (!raw) return
+          let payload: Record<string, unknown>
+          try {
+            payload = JSON.parse(raw) as Record<string, unknown>
+          } catch {
+            return
+          }
           if (message.lastEventId) {
             lastIds.set(threadId, message.lastEventId)
             const entry = streams.get(threadId)
@@ -511,6 +551,74 @@ export const useApp = create<State>()((set, get) => ({
       set((state) => ({ attachments: { ...state.attachments, [threadId]: page.items } }))
     } catch {
       /* none */
+    }
+  },
+
+  loadFolders: async () => {
+    try {
+      const result = await api.folders.list()
+      set({ folders: result.items })
+    } catch {
+      /* folders are optional */
+    }
+  },
+
+  selectFolder: (folderId) => set({ activeFolderId: folderId }),
+
+  fileThread: async (folderId, threadId) => {
+    try {
+      await api.folders.file(folderId, [threadId])
+      get().toast('good', 'Filed', 'Thread moved into the folder.')
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  loadIssues: async () => {
+    try {
+      const [issues, states] = await Promise.all([api.issues.list(), api.issues.states().catch(() => ({ items: [] }))])
+      set({ issues: issues.items, issueStates: states.items })
+    } catch {
+      /* issues can be scoped out */
+    }
+  },
+
+  createIssue: async (input) => {
+    try {
+      const issue = await api.issues.create(input)
+      set((state) => ({ issues: [issue, ...state.issues] }))
+      get().toast('good', 'Issue created', issue.code)
+      return true
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+      return false
+    }
+  },
+
+  loadEnvVars: async (projectId) => {
+    try {
+      const result = await api.projects.envVars(projectId)
+      set((state) => ({ envVars: { ...state.envVars, [projectId]: result.items } }))
+    } catch {
+      /* optional */
+    }
+  },
+
+  editMessage: async (messageId, text) => {
+    const threadId = get().activeThreadId
+    if (!threadId || !text.trim()) return
+    try {
+      await api.threads.send(threadId, text.trim(), 'interrupt', null, messageId)
+      const page = await api.threads.messages(threadId, { limit: 100 })
+      set((state) => ({
+        feeds: { ...state.feeds, [threadId]: { ...(state.feeds[threadId] ?? emptyFeed()), items: page.items } },
+      }))
+      get().toast('info', 'Message revised', 'The thread reset to that message and answered on the new branch.')
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
     }
   },
 

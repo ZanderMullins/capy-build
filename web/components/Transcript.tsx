@@ -1,10 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Message } from '@/lib/types'
 import type { ThreadFeed } from '@/lib/feed'
 import { clockTime } from '@/lib/format'
 import { Markdown } from './Markdown'
+import { Icon } from './Icon'
+import { useApp } from '@/lib/store'
 
 function MessageRow({ message }: { message: Message }) {
+  const editMessage = useApp((state) => state.editMessage)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(message.text)
   if (message.source === 'tool') {
     return (
       <div className="row row-tool">
@@ -21,8 +26,51 @@ function MessageRow({ message }: { message: Message }) {
         <div className="row-meta">
           <span className="row-who">{message.authorName || 'you'}</span>
           <span className="row-time">{clockTime(message.createdAt)}</span>
+          <button
+            className="icon-button row-edit"
+            type="button"
+            title="Revise this message"
+            onClick={() => {
+              setDraft(message.text)
+              setEditing((value) => !value)
+            }}
+          >
+            <Icon name="pencil" size={13} />
+          </button>
         </div>
-        <div className="bubble bubble-user">{message.text}</div>
+        {editing ? (
+          <div className="bubble bubble-user edit-box">
+            <textarea
+              value={draft}
+              rows={3}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setEditing(false)
+                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                  setEditing(false)
+                  void editMessage(message.id, draft)
+                }
+              }}
+            />
+            <div className="edit-actions">
+              <button className="ghost-button" type="button" onClick={() => setEditing(false)}>
+                Cancel
+              </button>
+              <button
+                className="primary-button"
+                type="button"
+                onClick={() => {
+                  setEditing(false)
+                  void editMessage(message.id, draft)
+                }}
+              >
+                Revise
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="bubble bubble-user">{message.text}</div>
+        )}
       </div>
     )
   }

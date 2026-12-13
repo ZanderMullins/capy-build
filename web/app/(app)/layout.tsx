@@ -14,11 +14,19 @@ const NAV: Array<{ view: View; label: string; icon: string; href: string }> = [
   { view: 'builds', label: 'Builds', icon: 'layers', href: '/builds' },
   { view: 'new', label: 'New build', icon: 'plus', href: '/new' },
   { view: 'projects', label: 'Projects', icon: 'cube', href: '/projects' },
+  { view: 'issues', label: 'Issues', icon: 'clipboard', href: '/issues' },
   { view: 'automations', label: 'Automations', icon: 'clock', href: '/automations' },
   { view: 'addons', label: 'Add-ons', icon: 'grid', href: '/addons' },
   { view: 'armor', label: 'Token armor', icon: 'gauge', href: '/armor' },
   { view: 'appearance', label: 'Appearance', icon: 'palette', href: '/appearance' },
   { view: 'settings', label: 'Settings', icon: 'settings', href: '/settings' },
+]
+
+const TABS: Array<{ href: string; label: string; icon: string }> = [
+  { href: '/builds', label: 'Builds', icon: 'layers' },
+  { href: '/new', label: 'New', icon: 'plus' },
+  { href: '/issues', label: 'Issues', icon: 'clipboard' },
+  { href: '/armor', label: 'Armor', icon: 'gauge' },
 ]
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -28,6 +36,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const balance = useApp((state) => state.balance)
   const refreshThreads = useApp((state) => state.refreshThreads)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const router = useRouter()
   const pathname = usePathname()
 
@@ -40,10 +49,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [ready, session.authenticated, router])
 
   useEffect(() => {
+    setDrawerOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
     if (!session.authenticated) return undefined
     const timer = setInterval(() => void refreshThreads(true), 30_000)
     return () => clearInterval(timer)
   }, [session.authenticated, refreshThreads])
+
+  useEffect(() => {
+    const openDrawer = () => setDrawerOpen(true)
+    window.addEventListener('capy:open-drawer', openDrawer)
+    return () => window.removeEventListener('capy:open-drawer', openDrawer)
+  }, [])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -51,7 +70,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         event.preventDefault()
         setPaletteOpen(true)
       }
-      if (event.key === 'Escape') setPaletteOpen(false)
+      if (event.key === 'Escape') {
+        setPaletteOpen(false)
+        setDrawerOpen(false)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -82,7 +104,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <span />
         <span />
       </div>
+
       <div className="app">
+        <header className="topbar">
+          <button className="icon-button" type="button" onClick={() => setDrawerOpen((open) => !open)} aria-label="Menu">
+            <Icon name="menu" size={18} />
+          </button>
+          <span className="topbar-logo">⌘</span>
+          <span className="topbar-title">Capy Build</span>
+          <div className="topbar-actions">
+            <button className="icon-button" type="button" onClick={() => setPaletteOpen(true)} aria-label="Search">
+              <Icon name="search" size={17} />
+            </button>
+            <Link className="icon-button" href="/new" aria-label="New build">
+              <Icon name="plus" size={18} />
+            </Link>
+          </div>
+        </header>
+
         <nav className="rail">
           <Link className="rail-logo" href="/builds" title="Capy Build">
             ⌘
@@ -105,10 +144,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           ) : null}
         </nav>
 
-        {showThreads ? <ThreadList /> : null}
+        {showThreads ? <ThreadList open={drawerOpen} onNavigate={() => setDrawerOpen(false)} /> : null}
+        {showThreads && drawerOpen ? <div className="drawer-veil" onClick={() => setDrawerOpen(false)} /> : null}
 
         <main className="main">{children}</main>
       </div>
+
+      <nav className="tabbar">
+        {TABS.map((tab) => (
+          <Link key={tab.href} className={`tab${pathname.startsWith(tab.href) ? ' tab-on' : ''}`} href={tab.href}>
+            <Icon name={tab.icon} size={19} />
+            {tab.label}
+          </Link>
+        ))}
+        <button className="tab" type="button" onClick={() => setDrawerOpen(true)}>
+          <Icon name="menu" size={19} />
+          More
+        </button>
+      </nav>
 
       <Palette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <Toasts />

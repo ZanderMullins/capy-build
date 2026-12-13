@@ -1,5 +1,9 @@
 import type {
   Automation,
+  EnvVar,
+  Folder,
+  Issue,
+  IssueState,
   AutomationTrigger,
   Delivery,
   MachineSize,
@@ -85,7 +89,7 @@ export const api = {
           model: input.modelId ? { modelId: input.modelId } : undefined,
         }),
       }),
-    send: (id: string, text: string, delivery: Delivery, modelId?: string | null) =>
+    send: (id: string, text: string, delivery: Delivery, modelId?: string | null, editOf?: string | null) =>
       call<{ id: string }>(`/threads/${id}/message`, {
         method: 'POST',
         body: JSON.stringify({
@@ -93,8 +97,13 @@ export const api = {
           delivery,
           clientKey: crypto.randomUUID(),
           model: modelId ? { modelId } : undefined,
+          editOf: editOf ?? undefined,
         }),
       }),
+    versions: (id: string, eventId: string) =>
+      call<{ items: Array<{ id: string; text: string; createdAt: string }> }>(
+        `/threads/${id}/messages/${eventId}/versions`,
+      ),
     interrupt: (id: string) => call<{ id: string }>(`/threads/${id}/interrupt`, { method: 'POST' }),
     archive: (id: string) => call<{ id: string }>(`/threads/${id}/archive`, { method: 'POST' }),
     unarchive: (id: string) => call<{ id: string }>(`/threads/${id}/unarchive`, { method: 'POST' }),
@@ -124,6 +133,23 @@ export const api = {
   },
   projects: {
     list: () => call<{ items: Project[] }>('/projects'),
+    envVars: (projectId: string) =>
+      call<{ items: EnvVar[] }>(`/projects/${projectId}/environment-variables`),
+  },
+  folders: {
+    list: () => call<{ items: Folder[] }>('/folders'),
+    file: (folderId: string, threadIds: string[]) =>
+      call<{ filed: number }>(`/folders/${folderId}/threads`, {
+        method: 'POST',
+        body: JSON.stringify({ threadIds }),
+      }),
+  },
+  issues: {
+    list: (projectId?: string) =>
+      call<{ items: Issue[]; cursor: string | null }>(`/issues${query({ projectId, limit: 60 })}`),
+    states: () => call<{ items: IssueState[] }>('/issue-states'),
+    create: (input: { projectId: string; title: string; description?: string; priority?: string; stateId?: string }) =>
+      call<Issue>('/issues', { method: 'POST', body: JSON.stringify(input) }),
   },
   automations: {
     list: () => call<{ items: Automation[] }>('/automations?limit=50'),

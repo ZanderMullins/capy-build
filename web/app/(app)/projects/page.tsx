@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { creditsToDollars } from '@/lib/types'
@@ -12,6 +12,9 @@ export default function ProjectsPage() {
   const projects = useApp((state) => state.projects)
   const threads = useApp((state) => state.threads)
   const load = useApp((state) => state.loadProjects)
+  const envVars = useApp((state) => state.envVars)
+  const loadEnvVars = useApp((state) => state.loadEnvVars)
+  const [expanded, setExpanded] = useState<string | null>(null)
   const router = useRouter()
 
   const stats = useMemo(() => {
@@ -91,6 +94,25 @@ export default function ProjectsPage() {
                 </div>
               ) : null}
 
+              {expanded === project.id ? (
+                <div className="card-detail">
+                  <div className="detail-line">
+                    <span className="field-label">Env</span>
+                    <span className="mono-list">
+                      {envVars[project.id]?.length
+                        ? `${envVars[project.id].length} shared variables`
+                        : 'loading…'}
+                    </span>
+                  </div>
+                  {(envVars[project.id] ?? []).map((variable) => (
+                    <div className="env-row" key={variable.name}>
+                      <span>{variable.name}</span>
+                      <span className="env-set">set</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
               <div className="card-actions">
                 <button
                   className="ghost-button"
@@ -102,6 +124,18 @@ export default function ProjectsPage() {
                 >
                   <Icon name="hammer" size={14} />
                   Build here
+                </button>
+                <button
+                  className="ghost-button"
+                  type="button"
+                  onClick={() => {
+                    const next = expanded === project.id ? null : project.id
+                    setExpanded(next)
+                    if (next) void loadEnvVars(project.id)
+                  }}
+                >
+                  <Icon name="key" size={14} />
+                  Env
                 </button>
               </div>
             </article>

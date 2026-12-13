@@ -8,8 +8,15 @@ export default function BuildsPage() {
     <div className="empty-state">
       <div className="empty-mark">⌘</div>
       <h2>Pick a build</h2>
-      <p className="muted">Choose a build on the left, or start a new one from a recipe.</p>
+      <p className="muted">Choose a build from the list, or start a new one from a recipe.</p>
       <div className="empty-actions">
+        <Link className="ghost-button" href="/builds" onClick={(event) => {
+          event.preventDefault()
+          window.dispatchEvent(new CustomEvent('capy:open-drawer'))
+        }}>
+          <Icon name="layers" size={15} />
+          Browse builds
+        </Link>
         <Link className="primary-button" href="/new">
           <Icon name="hammer" size={15} />
           New build

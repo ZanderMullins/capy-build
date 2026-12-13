@@ -181,6 +181,53 @@ export interface Automation {
   triggers: AutomationTrigger[]
 }
 
+export interface Folder {
+  id: string
+  name: string | null
+  kind: 'pinned' | 'custom'
+  visibility: 'private' | 'shared'
+  section: 'threads' | 'captains'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface IssueStateRef {
+  id?: string
+  name?: string
+  type?: 'open' | 'closed'
+  color?: string
+  icon?: string
+}
+
+export interface Issue {
+  id: string
+  code: string
+  number: number
+  projectId: string
+  title: string
+  state: IssueStateRef
+  priority: string | null
+  dueAt: string | null
+  createdAt?: string
+  updatedAt?: string
+  labels?: Array<{ id?: string; name?: string; color?: string }>
+  assignees?: Array<{ id?: string; name?: string }>
+}
+
+export interface IssueState {
+  id: string
+  name: string
+  type: 'open' | 'closed'
+  color?: string
+  icon?: string
+}
+
+export interface EnvVar {
+  name: string
+  description: string | null
+  updatedAt: string
+}
+
 export type StreamEvent =
   | { type: 'connection'; state: 'connecting' | 'open' | 'retrying' | 'closed' }
   | { type: 'status'; threadId: string; status: ThreadStatus }

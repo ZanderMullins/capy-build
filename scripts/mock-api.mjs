@@ -120,6 +120,7 @@ const attachments = {
 }
 
 const uploads = new Map()
+const issues = []
 
 const threads = [
   {
@@ -410,6 +411,69 @@ const server = createServer(async (req, res) => {
   }
 
   if (path === '/projects') return json(res, 200, { items: projects })
+
+  if (path === '/folders') {
+    return json(res, 200, {
+      items: [
+        { id: 'fold_ship', name: 'Shipping', kind: 'custom', visibility: 'private', section: 'threads', createdAt: now(), updatedAt: now() },
+        { id: 'fold_later', name: 'Later', kind: 'custom', visibility: 'private', section: 'threads', createdAt: now(), updatedAt: now() },
+      ],
+    })
+  }
+  if (/^\/folders\/[^/]+\/threads$/.test(path)) {
+    const body = await readBody(req)
+    return json(res, 200, { filed: (body.threadIds ?? []).length })
+  }
+
+  if (path === '/issue-states') {
+    return json(res, 200, {
+      items: [
+        { id: 'st_todo', name: 'Todo', type: 'open', color: 'gray', icon: 'empty' },
+        { id: 'st_prog', name: 'In progress', type: 'open', color: 'blue', icon: 'progress' },
+        { id: 'st_done', name: 'Done', type: 'closed', color: 'green', icon: 'check' },
+      ],
+    })
+  }
+  if (path === '/issues' && method === 'GET') {
+    return json(res, 200, {
+      items: [
+        { id: 'iss_1', code: 'LED-12', number: 12, projectId: 'proj_mock_ledger', title: 'Totals with a trailing dash parse as zero', state: { id: 'st_prog', name: 'In progress', type: 'open' }, priority: 'high', dueAt: null },
+        { id: 'iss_2', code: 'LED-11', number: 11, projectId: 'proj_mock_ledger', title: 'CSV export drops the last column on Windows line endings', state: { id: 'st_todo', name: 'Todo', type: 'open' }, priority: 'normal', dueAt: null },
+        { id: 'iss_3', code: 'ATL-4', number: 4, projectId: 'proj_mock_atlas', title: 'Elevation profile overshoots at the summit', state: { id: 'st_done', name: 'Done', type: 'closed' }, priority: 'low', dueAt: null },
+      ],
+      cursor: null,
+    })
+  }
+  if (path === '/issues' && method === 'POST') {
+    const body = await readBody(req)
+    const entry = {
+      id: id('iss_'),
+      code: `NEW-${Math.floor(Math.random() * 90) + 10}`,
+      number: 99,
+      projectId: body.projectId,
+      title: body.title,
+      state: { id: 'st_todo', name: 'Todo', type: 'open' },
+      priority: body.priority ?? 'normal',
+      dueAt: null,
+    }
+    issues.unshift(entry)
+    return json(res, 200, entry)
+  }
+
+  const envMatch = path.match(/^\/projects\/([^/]+)\/environment-variables$/)
+  if (envMatch) {
+    return json(res, 200, {
+      items: [
+        { name: 'DATABASE_URL', description: 'Primary Postgres', updatedAt: now() },
+        { name: 'STRIPE_SECRET_KEY', description: null, updatedAt: now() },
+      ],
+    })
+  }
+
+  const versionsMatch = path.match(/^\/threads\/([^/]+)\/messages\/([^/]+)\/versions$/)
+  if (versionsMatch) {
+    return json(res, 200, { items: [{ id: versionsMatch[2], text: 'original', createdAt: now() }] })
+  }
   if (path === '/automations' && method === 'GET') return json(res, 200, { items: automations, cursor: null })
   if (path === '/automations' && method === 'POST') {
     const body = await readBody(req)
