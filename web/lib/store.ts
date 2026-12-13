@@ -82,6 +82,8 @@ interface State {
   subagents: Record<string, Subagent[]>
   attachments: Record<string, ThreadAttachment[]>
   captains: any[]
+  crew: Record<string, any[]>
+  issueTimeline: any[]
   reviewRound: any | null
   reviewError: string | null
   issueDetail: any | null
@@ -128,6 +130,10 @@ interface State {
   loadCaptains: () => Promise<void>
   createCaptain: (input: { name: string; brief?: string; projectId?: string }) => Promise<boolean>
   startReview: (input: { repo: string; prNumber: number; effort?: string; tier?: string }) => Promise<void>
+  triageFinding: (findingId: string, status: 'resolved' | 'irrelevant') => Promise<void>
+  loadCrew: (captainId: string) => Promise<void>
+  removeCrew: (captainId: string, threadId: string) => Promise<void>
+  saveEnvVars: (projectId: string, variables: Array<{ name: string; value: string; description?: string }>) => Promise<void>
   pollRound: (requestId: string) => Promise<void>
   openIssue: (code: string) => Promise<void>
   clearIssue: () => void
@@ -214,6 +220,8 @@ export const useApp = create<State>()((set, get) => ({
   subagents: {},
   attachments: {},
   captains: [],
+  crew: {},
+  issueTimeline: [],
   reviewRound: null,
   reviewError: null,
   issueDetail: null,
@@ -615,6 +623,61 @@ export const useApp = create<State>()((set, get) => ({
     }
   },
 
+  triageFinding: async (findingId, status) => {
+    const round = get().reviewRound
+    if (!round?.repo || !round?.prNumber) return
+    const repo = round.repo
+    const prNumber = round.prNumber
+    set((state) => ({
+      reviewRound: {
+        ...state.reviewRound,
+        findings: (state.reviewRound?.findings ?? []).map((finding: any) =>
+          finding.id === findingId ? { ...finding, status } : finding,
+        ),
+      },
+    }))
+    try {
+      await api.reviewsMore.setFindingStatus(repo, prNumber, [{ findingId, status }])
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  loadCrew: async (captainId) => {
+    try {
+      const result = await api.captains.crew(captainId)
+      set((state) => ({ crew: { ...state.crew, [captainId]: result.items } }))
+    } catch {
+      /* crew can be empty */
+    }
+  },
+
+  removeCrew: async (captainId, threadId) => {
+    try {
+      await api.captains.removeCrew(captainId, threadId)
+      set((state) => ({
+        crew: { ...state.crew, [captainId]: (state.crew[captainId] ?? []).filter((item: any) => item.id !== threadId) },
+      }))
+      get().toast('info', 'Removed from crew')
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
+  saveEnvVars: async (projectId, variables) => {
+    try {
+      await api.projects.setEnvVars(projectId, variables)
+      const result = await api.projects.envVars(projectId)
+      set((state) => ({ envVars: { ...state.envVars, [projectId]: result.items } }))
+      get().toast('good', 'Environment saved', 'Values are write-only: Capy returns names only.')
+    } catch (error) {
+      const described = describe(error)
+      get().toast('bad', described.title, described.body)
+    }
+  },
+
   pollRound: async (requestId) => {
     try {
       const round = await api.reviews.round(requestId)
@@ -629,8 +692,12 @@ export const useApp = create<State>()((set, get) => ({
   openIssue: async (code) => {
     set({ issueDetail: { code, loading: true }, issueComments: [] })
     try {
-      const [issue, comments] = await Promise.all([api.issuesDetail.get(code), api.issuesDetail.comments(code)])
-      set({ issueDetail: issue.issue ?? issue, issueComments: comments.items })
+      const [issue, comments, timeline] = await Promise.all([
+        api.issuesDetail.get(code),
+        api.issuesDetail.comments(code),
+        api.issuesDetail.timeline(code).catch(() => ({ items: [] })),
+      ])
+      set({ issueDetail: issue.issue ?? issue, issueComments: comments.items, issueTimeline: timeline.items })
     } catch (error) {
       const described = describe(error)
       get().toast('bad', described.title, described.body)

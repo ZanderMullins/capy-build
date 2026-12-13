@@ -153,6 +153,16 @@ export const api = {
     list: () => call<{ items: Project[] }>('/projects'),
     envVars: (projectId: string) =>
       call<{ items: EnvVar[] }>(`/projects/${projectId}/environment-variables`),
+    setEnvVars: (projectId: string, variables: Array<{ name: string; value: string; description?: string }>) =>
+      call<any>(`/projects/${projectId}/environment-variables`, {
+        method: 'PUT',
+        body: JSON.stringify({ variables }),
+      }),
+    deleteEnvVar: (projectId: string, names: string[]) =>
+      call<any>(`/projects/${projectId}/environment-variables`, {
+        method: 'DELETE',
+        body: JSON.stringify({ names }),
+      }),
   },
   captains: {
     list: () => call<{ items: any[] }>('/captains'),
@@ -162,6 +172,8 @@ export const api = {
         body: JSON.stringify({ ...input, requestId: crypto.randomUUID() }),
       }),
     crew: (captainId: string) => call<{ items: any[] }>(`/captains/${captainId}/crew`),
+    removeCrew: (captainId: string, threadId: string) =>
+      call<any>(`/captains/${captainId}/crew/${threadId}`, { method: 'DELETE' }),
     digest: (captainId: string) => call<any>(`/captains/${captainId}/digest`),
   },
   reviews: {
@@ -175,9 +187,23 @@ export const api = {
       call<any>(`/reviews/pulls${query({ repo, prNumber })}`),
     settings: () => call<any>('/review-settings'),
   },
+  reviewsMore: {
+    setFindingStatus: (
+      repo: string,
+      prNumber: number,
+      updates: Array<{ findingId: string; status: 'open' | 'resolved' | 'irrelevant'; reason?: string }>,
+    ) =>
+      call<any>('/reviews/findings/status', {
+        method: 'POST',
+        body: JSON.stringify({ repo, prNumber, updates }),
+      }),
+    rules: () => call<{ items: any[] }>('/review-rules'),
+    settings: () => call<any>('/review-settings'),
+  },
   issuesDetail: {
     get: (code: string) => call<any>(`/issues/${code}`),
     comments: (code: string) => call<{ items: any[] }>(`/issues/${code}/comments`),
+    timeline: (code: string) => call<{ items: any[] }>(`/issues/${code}/timeline`),
     comment: (code: string, body: string) =>
       call<any>(`/issues/${code}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
     update: (code: string, patch: Record<string, unknown>) =>

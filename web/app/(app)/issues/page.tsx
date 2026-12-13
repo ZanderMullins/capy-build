@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useApp } from '@/lib/store'
 import { relativeTime } from '@/lib/format'
 import { Icon } from '@/components/Icon'
@@ -19,6 +20,7 @@ export default function IssuesPage() {
   const addComment = useApp((state) => state.addIssueComment)
   const updateState = useApp((state) => state.updateIssueState)
   const clearDetail = useApp((state) => state.clearIssue)
+  const timeline = useApp((state) => state.issueTimeline)
 
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
@@ -158,8 +160,9 @@ export default function IssuesPage() {
         ) : null}
       </div>
 
-      {detail ? (
-        <aside className="issue-drawer">
+      {detail
+        ? createPortal(
+            <aside className="issue-drawer">
           <div className="inspector-head">
             <span className="mono-list">{detail.code}</span>
             <button className="icon-button" type="button" onClick={clearDetail} aria-label="Close">
@@ -188,6 +191,23 @@ export default function IssuesPage() {
             </label>
 
             {detail.description ? <p className="issue-body">{detail.description}</p> : null}
+
+            {timeline.length ? (
+              <>
+                <div className="group-label">Timeline</div>
+                <div className="timeline">
+                  {timeline.slice(0, 8).map((event: any) => (
+                    <div className="timeline-row" key={event.id}>
+                      <span className="timeline-kind">{String(event.kind ?? '').replace(/_/g, ' ')}</span>
+                      <span className="muted small">
+                        {event.actor?.name ? `${event.actor.name} · ` : ''}
+                        {relativeTime(event.createdAt)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
 
             <div className="group-label">Comments</div>
             {comments.length ? (
@@ -220,8 +240,10 @@ export default function IssuesPage() {
               </button>
             </div>
           </div>
-        </aside>
-      ) : null}
+            </aside>,
+            document.body,
+          )
+        : null}
     </section>
   )
 }

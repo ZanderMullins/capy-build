@@ -14,6 +14,9 @@ export default function ProjectsPage() {
   const load = useApp((state) => state.loadProjects)
   const envVars = useApp((state) => state.envVars)
   const loadEnvVars = useApp((state) => state.loadEnvVars)
+  const saveEnvVars = useApp((state) => state.saveEnvVars)
+  const [envName, setEnvName] = useState('')
+  const [envValue, setEnvValue] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
   const router = useRouter()
 
@@ -110,6 +113,32 @@ export default function ProjectsPage() {
                       <span className="env-set">set</span>
                     </div>
                   ))}
+                  <div className="env-editor">
+                    <input
+                      value={envName}
+                      placeholder="NAME"
+                      spellCheck={false}
+                      onChange={(event) => setEnvName(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))}
+                    />
+                    <input
+                      value={envValue}
+                      placeholder="value (write only)"
+                      type="password"
+                      onChange={(event) => setEnvValue(event.target.value)}
+                    />
+                    <button
+                      className="ghost-button"
+                      type="button"
+                      disabled={!envName || !envValue}
+                      onClick={async () => {
+                        await saveEnvVars(project.id, [{ name: envName, value: envValue }])
+                        setEnvName('')
+                        setEnvValue('')
+                      }}
+                    >
+                      Save
+                    </button>
+                  </div>
                 </div>
               ) : null}
 

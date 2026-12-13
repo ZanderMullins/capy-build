@@ -13,6 +13,10 @@ export default function CaptainsPage() {
   const projects = useApp((state) => state.projects)
   const load = useApp((state) => state.loadCaptains)
   const create = useApp((state) => state.createCaptain)
+  const crew = useApp((state) => state.crew)
+  const loadCrew = useApp((state) => state.loadCrew)
+  const removeCrew = useApp((state) => state.removeCrew)
+  const [expanded, setExpanded] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [brief, setBrief] = useState('')
@@ -113,11 +117,46 @@ export default function CaptainsPage() {
                 </div>
               </div>
             </div>
+            {expanded === captain.id ? (
+              <div className="card-detail">
+                <div className="detail-line">
+                  <span className="field-label">Crew</span>
+                  <span className="muted small">{crew[captain.id]?.length ?? 0} threads</span>
+                </div>
+                {(crew[captain.id] ?? []).map((thread: any) => (
+                  <div className="crew-row" key={thread.id}>
+                    <a href={`/builds/${thread.id}`}>{thread.title ?? thread.id}</a>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="Remove from crew"
+                      onClick={() => void removeCrew(captain.id, thread.id)}
+                    >
+                      <Icon name="x" size={12} />
+                    </button>
+                  </div>
+                ))}
+                {!(crew[captain.id] ?? []).length ? <span className="muted small">No crew threads yet.</span> : null}
+              </div>
+            ) : null}
+
             <div className="card-actions">
               <a className="ghost-button" href={`/builds/${captain.id}`}>
                 <Icon name="layers" size={14} />
                 Open
               </a>
+              <button
+                className="ghost-button"
+                type="button"
+                onClick={() => {
+                  const next = expanded === captain.id ? null : captain.id
+                  setExpanded(next)
+                  if (next) void loadCrew(captain.id)
+                }}
+              >
+                <Icon name="users" size={14} />
+                Crew
+              </button>
             </div>
           </article>
         ))}

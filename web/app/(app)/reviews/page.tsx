@@ -10,6 +10,7 @@ export default function ReviewsPage() {
   const round = useApp((state) => state.reviewRound)
   const error = useApp((state) => state.reviewError)
   const start = useApp((state) => state.startReview)
+  const triage = useApp((state) => state.triageFinding)
   const [repo, setRepo] = useState('')
   const [pr, setPr] = useState('')
   const [effort, setEffort] = useState<string>('medium')
@@ -94,6 +95,24 @@ export default function ReviewsPage() {
                   {finding.file ? <span className="muted small"> · {finding.file}</span> : null}
                 </span>
                 <span className="issue-state">{finding.status ?? 'open'}</span>
+                <span className="finding-actions">
+                  <button
+                    type="button"
+                    className="icon-button"
+                    title="Mark resolved"
+                    onClick={() => void triage(finding.id, 'resolved')}
+                  >
+                    <Icon name="check" size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    title="Mark irrelevant"
+                    onClick={() => void triage(finding.id, 'irrelevant')}
+                  >
+                    <Icon name="x" size={13} />
+                  </button>
+                </span>
               </div>
             ))}
             {!findings.length ? (

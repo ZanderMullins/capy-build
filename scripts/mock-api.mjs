@@ -542,6 +542,32 @@ const server = createServer(async (req, res) => {
     return json(res, 200, { id: id('c_'), author: { name: 'you' }, body: body.body, createdAt: now() })
   }
 
+  if (path === '/reviews/findings/status') return json(res, 200, { ok: true })
+
+  const crewMatch = path.match(/^\/captains\/([^/]+)\/crew$/)
+  if (crewMatch && method === 'GET') {
+    return json(res, 200, { items: threads.slice(0, 2) })
+  }
+  if (/^\/captains\/[^/]+\/crew\/[^/]+$/.test(path) && method === 'DELETE') {
+    return json(res, 200, { ok: true })
+  }
+
+  const envWrite = path.match(/^\/projects\/([^/]+)\/environment-variables$/)
+  if (envWrite && (method === 'PUT' || method === 'DELETE')) {
+    return json(res, 200, { ok: true })
+  }
+
+  const timelineMatch = path.match(/^\/issues\/([A-Z]+-\d+)\/timeline$/)
+  if (timelineMatch) {
+    return json(res, 200, {
+      items: [
+        { id: 't1', kind: 'created', actor: { name: 'Maya Chen' }, createdAt: now() },
+        { id: 't2', kind: 'state_changed', actor: { name: 'Capy' }, createdAt: now() },
+        { id: 't3', kind: 'linked', actor: { name: 'Zander' }, createdAt: now() },
+      ],
+    })
+  }
+
   if (/^\/threads\/[^/]+\/(subscribe|unsubscribe|join|takeover)$/.test(path)) {
     return json(res, 200, { ok: true })
   }
