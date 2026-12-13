@@ -54,9 +54,12 @@
   --app-border-3: color-mix(in srgb, #ffffff 16%, transparent);
 
   --app-fg: #ebebec;
-  --app-fg-muted-1: #a3a3a4;
-  --app-fg-muted-2: #7a7a7b;
-  --app-fg-muted-3: #5d5d5e;
+  /* Text ramp lifted from the reference greys: on the derived dark surfaces the
+     literal values sat at 4.1-4.4:1 for secondary copy and 2.6:1 for tertiary.
+     Measured ratios for each step are in docs/design-tokens.md. */
+  --app-fg-muted-1: #b6b6b8;
+  --app-fg-muted-2: #96969a;
+  --app-fg-muted-3: #7b7b7f;
 
   --app-accent: #5871ef;
   --app-accent-hover: #6b81f5;
@@ -65,6 +68,12 @@
   --app-warning: #eccd40;
   --app-destructive: #c7332f;
   --app-info: #0081f1;
+  /* Tints for text drawn in a status or accent colour; the values above stay on
+     dots, bars and fills where contrast is not a reading constraint. */
+  --app-accent-text: #8494ff;
+  --app-success-text: #3fbf4a;
+  --app-warning-text: #e5c94f;
+  --app-destructive-text: #f2776f;
 
   /* shell measurements */
   --shell-rail: 240px;
@@ -89,15 +98,22 @@
   --app-border-3: color-mix(in srgb, #000000 15%, transparent);
   --app-fg: #1e1e20;
   --app-fg-muted-1: #5f5f62;
-  --app-fg-muted-2: #7c7c80;
-  --app-fg-muted-3: #a0a0a4;
+  --app-fg-muted-2: #6a6a6e;
+  --app-fg-muted-3: #8a8a8e;
   --app-accent: #3f5bd9;
   --app-accent-hover: #344fc4;
+  --app-accent-text: #3348bd;
+  --app-success-text: #146c2e;
+  --app-warning-text: #8a5c00;
+  --app-destructive-text: #b03029;
 }
 
 /* Bind our component tokens to the derived values so every surface moves
-   together. globals.css keeps its own fallbacks for first paint. */
-:root {
+   together. globals.css keeps its own fallbacks for first paint. The `html:root`
+   form is deliberate: globals.css declares the same properties on `:root` and
+   the bundler emits it after this file, so a bare `:root` here loses the
+   cascade and the app silently renders the fallback palette instead. */
+html:root {
   --sans: var(--font-ui);
   --mono: var(--font-code);
   --fs-2xs: var(--text-2xs);
@@ -119,13 +135,15 @@
   --rail-left-collapsed: var(--shell-rail-collapsed);
 }
 
-/* Surfaces follow the derived palette. Light overrides live in globals.css and
-   win on specificity, so only the default (dark) mapping is needed here. */
-:root {
+/* Surfaces follow the derived palette. */
+html:root {
   --bg: var(--app-bg);
   --bg-sunken: color-mix(in srgb, black 22%, var(--app-bg));
-  --surface: var(--app-panel);
-  --surface-2: var(--app-card);
+  /* Panels keep a little of the scene: opaque enough that every text token in
+     docs/design-tokens.md still clears its ratio, translucent enough that the
+     backdrop reads through as depth rather than a flat void. */
+  --surface: color-mix(in srgb, var(--app-panel) 88%, transparent);
+  --surface-2: color-mix(in srgb, var(--app-card) 92%, transparent);
   --surface-3: var(--app-popover);
   --line: color-mix(in srgb, white 9%, transparent);
   --line-strong: color-mix(in srgb, white 14%, transparent);
@@ -139,5 +157,37 @@
   --good: var(--app-success);
   --warn: var(--app-warning);
   --bad: var(--app-destructive);
+  --accent-text: var(--app-accent-text);
+  --good-text: var(--app-success-text);
+  --warn-text: var(--app-warning-text);
+  --bad-text: var(--app-destructive-text);
   --code-bg: color-mix(in srgb, black 30%, var(--app-bg));
+}
+
+/* Light has to be re-declared here for the same cascade reason; the values come
+   from the same sheets, and every text step was re-measured against the light
+   surfaces in docs/design-tokens.md. */
+html[data-base='light'] {
+  --bg: var(--app-bg);
+  --bg-sunken: color-mix(in srgb, black 4%, var(--app-bg));
+  --surface: var(--app-panel);
+  --surface-2: var(--app-card);
+  --surface-3: var(--app-popover);
+  --line: color-mix(in srgb, black 9%, transparent);
+  --line-strong: color-mix(in srgb, black 14%, transparent);
+  --text: var(--app-fg);
+  --dim: var(--app-fg-muted-1);
+  --faint: var(--app-fg-muted-2);
+  --accent: var(--app-accent);
+  --accent-hover: var(--app-accent-hover);
+  --accent-soft: var(--app-accent-soft);
+  --accent-line: color-mix(in srgb, var(--app-accent) 40%, transparent);
+  --accent-text: var(--app-accent-text);
+  --good: var(--app-success);
+  --warn: var(--app-warning);
+  --bad: var(--app-destructive);
+  --good-text: var(--app-success-text);
+  --warn-text: var(--app-warning-text);
+  --bad-text: var(--app-destructive-text);
+  --code-bg: color-mix(in srgb, black 4%, var(--app-bg));
 }

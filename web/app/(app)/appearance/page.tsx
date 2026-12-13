@@ -47,7 +47,8 @@ export default function AppearancePage() {
                   style={{
                     height: 22,
                     borderRadius: 4,
-                    background: theme.tokens[token] ?? 'var(--surface-3)',
+                    background:
+                      token === '--accent' ? theme.accent : `var(${token})`,
                     border: '1px solid var(--line)',
                   }}
                 />
