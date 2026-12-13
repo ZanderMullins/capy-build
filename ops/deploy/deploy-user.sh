@@ -80,18 +80,24 @@ stop_next() {
   rm -f "$PID_FILE"
 }
 
-ensure_supervisor() {
+# Replace any running supervisor rather than leaving it to its own 3s back-off,
+# so the new server binds as soon as Node has booted.
+restart_supervisor() {
   if pgrep -f "ops/deploy/supervise.sh" >/dev/null 2>&1; then
-    return 0
+    echo "==> restarting the supervisor"
+    pkill -TERM -f "ops/deploy/supervise.sh" 2>/dev/null || true
+    sleep 1
+    pkill -KILL -f "ops/deploy/supervise.sh" 2>/dev/null || true
+  else
+    echo "==> starting the supervisor"
   fi
-  echo "==> starting the supervisor"
   setsid nohup "$LIVE/ops/deploy/supervise.sh" >>"$LOG_DIR/supervisor.log" 2>&1 &
   sleep 1
 }
 
 echo "==> restarting"
 stop_next
-ensure_supervisor
+restart_supervisor
 
 health_ok() {
   curl -fsS "http://127.0.0.1:$PORT/login" 2>/dev/null | grep -qi "capy build"
