@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon'
 
 export default function LoginPage() {
   const login = useApp((state) => state.login)
+  const enterLocalMode = useApp((state) => state.enterLocalMode)
   const [key, setKey] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -77,6 +78,18 @@ export default function LoginPage() {
           <button className="primary-button wide" onClick={submit} disabled={busy || !key.trim()} type="button">
             <Icon name="key" size={16} />
             {busy ? 'Verifying…' : 'Sign in'}
+          </button>
+
+          <button
+            className="ghost-button wide"
+            type="button"
+            onClick={async () => {
+              await enterLocalMode()
+              router.push('/builds')
+            }}
+          >
+            <Icon name="layers" size={15} />
+            Try local mode — no key, nothing leaves this device
           </button>
 
           <p className="login-foot muted">

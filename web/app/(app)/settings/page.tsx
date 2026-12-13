@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/lib/store'
 import type { MachineSize } from '@/lib/types'
@@ -11,7 +12,20 @@ export default function SettingsPage() {
   const models = useApp((state) => state.models)
   const updateSettings = useApp((state) => state.updateSettings)
   const logout = useApp((state) => state.logout)
+  const localMode = useApp((state) => state.localMode)
+  const enterLocalMode = useApp((state) => state.enterLocalMode)
+  const exitLocalMode = useApp((state) => state.exitLocalMode)
   const router = useRouter()
+  const [installEvent, setInstallEvent] = useState<{ prompt: () => Promise<void> } | null>(null)
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      event.preventDefault()
+      setInstallEvent(event as unknown as { prompt: () => Promise<void> })
+    }
+    window.addEventListener('beforeinstallprompt', handler)
+    return () => window.removeEventListener('beforeinstallprompt', handler)
+  }, [])
 
   return (
     <section className="page">
@@ -40,6 +54,47 @@ export default function SettingsPage() {
           >
             <Icon name="key" size={14} />
             Sign out
+          </button>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>App &amp; mode</h2>
+          <span className="muted small">{localMode ? 'local mode' : 'cloud mode'}</span>
+        </div>
+        <p className="panel-body muted small">
+          Local mode keeps threads, messages, and spend in this browser with no key and no network. Cloud mode
+          talks to the Capy API through this app&apos;s proxy. Installing the app adds it to your dock or home screen.
+        </p>
+        <div className="page-actions">
+          <button
+            className={localMode ? 'ghost-button' : 'primary-button'}
+            type="button"
+            onClick={async () => {
+              if (localMode) {
+                await exitLocalMode()
+                router.push('/login')
+              } else {
+                await enterLocalMode()
+              }
+            }}
+          >
+            <Icon name="layers" size={15} />
+            {localMode ? 'Switch back to cloud' : 'Try local mode'}
+          </button>
+          <button
+            className="ghost-button"
+            type="button"
+            disabled={!installEvent}
+            title={installEvent ? 'Install this app' : 'Your browser will offer this once the app qualifies'}
+            onClick={async () => {
+              await installEvent?.prompt()
+              setInstallEvent(null)
+            }}
+          >
+            <Icon name="arrow" size={15} style={{ transform: 'rotate(90deg)' }} />
+            Install app
           </button>
         </div>
       </div>

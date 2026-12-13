@@ -66,6 +66,7 @@ interface SessionState {
 
 interface State {
   ready: boolean
+  localMode: boolean
   session: SessionState
   settings: Settings
   models: Model[]
@@ -102,6 +103,8 @@ interface State {
 
   boot: () => Promise<void>
   login: (key: string, baseUrl: string) => Promise<boolean>
+  enterLocalMode: () => Promise<void>
+  exitLocalMode: () => Promise<void>
   logout: () => Promise<void>
   refreshThreads: (silent?: boolean) => Promise<void>
   openThread: (threadId: string) => Promise<void>
@@ -204,6 +207,7 @@ function closeStream(threadId: string) {
 
 export const useApp = create<State>()((set, get) => ({
   ready: false,
+  localMode: false,
   session: { authenticated: false, hint: null, baseUrl: '' },
   settings: DEFAULT_SETTINGS,
   models: [],
@@ -245,6 +249,23 @@ export const useApp = create<State>()((set, get) => ({
     const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 1181px)').matches
     set({ settings, installed: loadInstalled(), inspectorOpen: wide })
 
+    const { isLocal } = await import('./local')
+    if (isLocal()) {
+      set({ localMode: true, ready: true, session: { authenticated: true, hint: 'local', baseUrl: 'local' } })
+      await Promise.all([
+        get().refreshThreads(true),
+        get().refreshUsage(),
+        get().loadModels(),
+        get().loadProjects(),
+        get().loadAutomations(),
+        get().loadFolders(),
+        get().loadIssues(),
+        get().loadCaptains(),
+        get().loadRegistry(),
+      ])
+      return
+    }
+
     try {
       const session = (await fetch('/api/session').then((response) => response.json())) as SessionState
       set({ session, ready: true })
@@ -264,6 +285,29 @@ export const useApp = create<State>()((set, get) => ({
     } catch {
       set({ ready: true })
     }
+  },
+
+  enterLocalMode: async () => {
+    const { setLocal } = await import('./local')
+    setLocal(true)
+    set({ localMode: true, session: { authenticated: true, hint: 'local', baseUrl: 'local' } })
+    await Promise.all([
+      get().refreshThreads(true),
+      get().refreshUsage(),
+      get().loadModels(),
+      get().loadProjects(),
+      get().loadAutomations(),
+      get().loadFolders(),
+      get().loadIssues(),
+      get().loadCaptains(),
+    ])
+    get().toast('good', 'Local mode', 'Everything stays in this browser. No API key needed.')
+  },
+
+  exitLocalMode: async () => {
+    const { setLocal } = await import('./local')
+    setLocal(false)
+    set({ localMode: false, session: { authenticated: false, hint: null, baseUrl: '' }, threads: [], feeds: {}, activeThreadId: null })
   },
 
   login: async (key, baseUrl) => {

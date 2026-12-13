@@ -32,13 +32,16 @@ export class ApiError extends Error {
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api/capy${path}`, {
+  const { isLocal, localFetch } = await import('./local')
+  const response = isLocal()
+    ? await localFetch(path, init)
+    : await fetch(`/api/capy${path}`, {
     ...init,
-    headers: {
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init.headers as Record<string, string> | undefined),
-    },
-  })
+        headers: {
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(init.headers as Record<string, string> | undefined),
+        },
+      })
   if (!response.ok) {
     let tag = `capy/Http${response.status}`
     let message = response.statusText || `Request failed (${response.status})`
