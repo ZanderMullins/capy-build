@@ -47,6 +47,24 @@ Point it at a different API (a mock, a proxy, a self-hosted instance) with `CAPY
 CAPY_API_BASE=http://127.0.0.1:8787/api/v1 npm run start   # against the mock in ../scripts
 ```
 
+## Live deployment
+
+The web client runs at **https://build.failure.fail** (community instance).
+
+It is a systemd service plus a dedicated Cloudflare tunnel on the failure.fail host:
+
+```text
+capy-build.service   npx next start -p 3010   (127.0.0.1 only)
+capy-tunnel.service  cloudflared -> build.failure.fail -> 127.0.0.1:3010
+```
+
+Secrets live in `/opt/capy-build/capy-build.env` (mode 600): `CAPY_BUILD_SECRET` for cookie
+encryption, `CAPY_API_BASE`, `CAPY_COOKIE_SECURE=true`. To ship a new revision:
+
+```bash
+bash /opt/capy-build/update.sh   # pull, build, restart
+```
+
 ## Requirements
 
 - Node.js 20 or newer
