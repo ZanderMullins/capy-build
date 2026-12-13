@@ -5,7 +5,7 @@ set -euo pipefail
 LIVE="${CAPY_BUILD_LIVE:-$HOME/capy-build-live}"
 PORT="${CAPY_BUILD_PORT:-3000}"
 LOG_DIR="${CAPY_BUILD_LOG_DIR:-$HOME/.local/state/capy-build}"
-ENV_FILE="${CAPY_BUILD_ENV:-$HOME/.config/capy-build/env}"
+ENV_FILE="${CAPY_BUILD_ENV:-$HOME/.local/state/capy-build/env}"
 
 mkdir -p "$LOG_DIR"
 [ -f "$ENV_FILE" ] && set -a && . "$ENV_FILE" && set +a

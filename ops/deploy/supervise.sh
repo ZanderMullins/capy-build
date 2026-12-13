@@ -7,7 +7,7 @@ PORT="${CAPY_BUILD_PORT:-3000}"
 LOG_DIR="${CAPY_BUILD_LOG_DIR:-$HOME/.local/state/capy-build}"
 PID_FILE="$LOG_DIR/next.pid"
 LOCK="$LOG_DIR/supervise.lock"
-ENV_FILE="${CAPY_BUILD_ENV:-$HOME/.config/capy-build/env}"
+ENV_FILE="${CAPY_BUILD_ENV:-$HOME/.local/state/capy-build/env}"
 
 mkdir -p "$LOG_DIR"
 

@@ -8,7 +8,7 @@ HOME_DIR="$(getent passwd "$USER_NAME" | cut -d: -f6)"
 LIVE="$HOME_DIR/capy-build-live"
 REPO="${CAPY_BUILD_REPO:-https://github.com/ZanderMullins/capy-build.git}"
 PORT="${CAPY_BUILD_PORT:-3010}"
-ENV_DIR="$HOME_DIR/.config/capy-build"
+ENV_DIR="$HOME_DIR/.local/state/capy-build"
 ENV_FILE="$ENV_DIR/env"
 
 echo "==> live checkout at $LIVE"
