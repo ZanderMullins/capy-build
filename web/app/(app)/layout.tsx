@@ -7,7 +7,7 @@ import { useApp } from '@/lib/store'
 import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
 import { CapyFaceImg, CapyMark } from '@/components/Brand'
-import { CapyHerd } from '@/components/CapyHerd'
+import { CapyScene } from '@/components/CapyScene'
 import { EdgeDock, type Pod } from '@/components/EdgeDock'
 import { Icon } from '@/components/Icon'
 import { Palette } from '@/components/Palette'
@@ -74,7 +74,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!ready || !session.authenticated) {
     return (
       <>
-        <CapyHerd />
+        <CapyScene />
         <div className="splash">
           <CapyFaceImg size={76} />
           <p className="muted">Waking the capybara…</p>
@@ -275,7 +275,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <CapyHerd />
+      <CapyScene />
 
       <div className="world">
         <Link className="world-brand" href="/home">
