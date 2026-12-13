@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Message } from '@/lib/types'
 import type { ThreadFeed } from '@/lib/feed'
 import { clockTime } from '@/lib/format'
@@ -165,10 +165,22 @@ function MessageRow({ message }: { message: Message }) {
   )
 }
 
-export function Transcript({ feed }: { feed: ThreadFeed }) {
+const WINDOW_STEP = 200
+const viewState = new Map<string, { scrollTop: number }>()
+
+export function Transcript({ feed, threadId }: { feed: ThreadFeed; threadId: string }) {
   const scroller = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
   const [atBottom, setAtBottom] = useState(true)
+  const [limit, setLimit] = useState(WINDOW_STEP)
+  const restore = useRef(true)
+  const pinToBottom = useRef(true)
+
+  const visible = useMemo(
+    () => (feed.items.length > limit ? feed.items.slice(-limit) : feed.items),
+    [feed.items, limit],
+  )
+  const hidden = feed.items.length - visible.length
 
   const jump = useCallback(() => {
     const node = scroller.current
@@ -181,21 +193,63 @@ export function Transcript({ feed }: { feed: ThreadFeed }) {
   useEffect(() => {
     const node = scroller.current
     if (!node) return undefined
+    const saved = viewState.get(threadId)
+    if (saved && restore.current) {
+      restore.current = false
+      pinToBottom.current = true
+      requestAnimationFrame(() => {
+        node.scrollTop = saved.scrollTop
+        const near = node.scrollHeight - node.scrollTop - node.clientHeight < 120
+        pinned.current = near
+        setAtBottom(near)
+      })
+    }
     const onScroll = () => {
       const near = node.scrollHeight - node.scrollTop - node.clientHeight < 120
       pinned.current = near
       setAtBottom(near)
+      viewState.set(threadId, { scrollTop: node.scrollTop })
     }
     node.addEventListener('scroll', onScroll, { passive: true })
-    return () => node.removeEventListener('scroll', onScroll)
+    return () => {
+      viewState.set(threadId, { scrollTop: node.scrollTop })
+      node.removeEventListener('scroll', onScroll)
+    }
+  }, [threadId])
+
+  useEffect(() => {
+    setLimit(WINDOW_STEP)
+    restore.current = true
+    pinToBottom.current = true
+  }, [threadId])
+
+  const loadEarlier = useCallback(() => {
+    const node = scroller.current
+    if (!node) return
+    const before = node.scrollHeight - node.scrollTop
+    setLimit((current) => current + WINDOW_STEP)
+    requestAnimationFrame(() => {
+      if (!scroller.current) return
+      scroller.current.scrollTop = scroller.current.scrollHeight - before
+    })
   }, [])
 
   const streamLength = feed.live.reduce((sum, entry) => sum + entry.text.length, 0)
 
   useEffect(() => {
     const node = scroller.current
-    if (node && pinned.current) node.scrollTop = node.scrollHeight
-  }, [feed.items.length, feed.live.length, streamLength])
+    if (!node) return
+    if (pinToBottom.current) {
+      pinToBottom.current = false
+      node.scrollTop = node.scrollHeight
+      viewState.set(threadId, { scrollTop: node.scrollTop })
+      return
+    }
+    if (pinned.current) {
+      node.scrollTop = node.scrollHeight
+      viewState.set(threadId, { scrollTop: node.scrollTop })
+    }
+  }, [feed.items.length, feed.live.length, streamLength, threadId, visible.length])
 
   const empty = !feed.loading && feed.items.length === 0 && feed.live.length === 0
 
@@ -215,7 +269,13 @@ export function Transcript({ feed }: { feed: ThreadFeed }) {
             <div className="inline-empty">No messages yet. Say what you want built.</div>
           ) : null}
 
-          {feed.items.map((message) => (
+          {hidden > 0 ? (
+            <button type="button" className="load-earlier" onClick={loadEarlier}>
+              Load {Math.min(hidden, WINDOW_STEP)} earlier messages · {hidden} not rendered
+            </button>
+          ) : null}
+
+          {visible.map((message) => (
             <MessageRow key={message.id} message={message} />
           ))}
 

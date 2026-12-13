@@ -1048,31 +1048,23 @@ code {
   padding: var(--s-4) 0 var(--s-5);
   scroll-behavior: smooth;
 }
-.tx-inner { max-width: 860px; margin: 0 auto; padding: 0 var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
+.tx-inner { max-width: var(--shell-measure, 820px); margin: 0 auto; padding: 0 var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
 
 .msg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .msg-meta { display: flex; align-items: center; gap: 7px; font-size: var(--fs-xs); color: var(--faint); }
 .msg-who { font-weight: 600; color: var(--dim); }
-.msg .md { font-size: 15px; line-height: 1.62; }
-.msg-assistant .md {
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: var(--r-md);
-  background: rgba(20, 24, 30, 0.62);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  padding: var(--s-3) var(--s-4);
-  color: #eef1f6;
-}
-[data-base='light'] .msg-assistant .md { background: rgba(255, 255, 255, 0.72); border-color: rgba(16, 22, 40, 0.07); color: #15181d; }
+.msg .md { font-size: 14.5px; line-height: 1.65; }
+.msg-assistant .md { color: #e9eaee; }
+[data-base='light'] .msg-assistant .md { color: #15181d; }
 .msg-user { align-items: flex-end; }
 .msg-user .msg-meta { flex-direction: row-reverse; }
 .msg-user .msg-bubble {
-  max-width: 88%;
-  background: color-mix(in srgb, var(--accent) 22%, rgba(16, 19, 24, 0.9));
-  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  max-width: 82%;
+  background: color-mix(in srgb, var(--accent) 16%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: var(--r-md);
   padding: 9px var(--s-3);
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1843,3 +1835,23 @@ a.rail-sec-title:hover { color: var(--text); }
 [data-base='light'] .run-pill { background: rgba(255, 255, 255, 0.9); border-color: rgba(16, 22, 40, 0.1); color: var(--dim); }
 [data-base='light'] .chat-mic:hover, [data-base='light'] .chat-plus:hover { background: rgba(16, 22, 40, 0.06); }
 [data-base='light'] .pill-btn { background: rgba(16, 22, 40, 0.03); border-color: rgba(16, 22, 40, 0.09); }
+
+/* windowed transcript */
+.load-earlier {
+  align-self: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full, 999px);
+  background: var(--surface-2);
+  color: var(--dim);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.load-earlier:hover { background: var(--surface-3); color: var(--text); }
+.msg, .tool-row { content-visibility: auto; contain-intrinsic-size: auto 160px; }
+/* Scrolling surfaces stay off the blur pipeline: a flat translucent card paints
+   in one pass, and 200 of them scrolling is the hot path. */
+.transcript, .msg, .tool-row { will-change: auto; }
+.transcript { contain: layout paint; }

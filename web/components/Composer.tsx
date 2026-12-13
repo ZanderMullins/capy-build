@@ -5,6 +5,7 @@ import { useApp } from '@/lib/store'
 import type { Delivery, MachineSize } from '@/lib/types'
 import { api } from '@/lib/api'
 import { outbox, type OutboxItem } from '@/lib/queue'
+import { drafts } from '@/lib/drafts'
 import { money } from '@/lib/format'
 import { Icon } from './Icon'
 
@@ -60,12 +61,14 @@ export function ChatBar({
   const threadModel = useApp(
     (state) => state.threads.find((thread) => thread.id === state.activeThreadId)?.lastModelId ?? null,
   )
+  const threadId = useApp((state) => state.activeThreadId)
   const threadCost = useApp((state) => {
     const thread = state.threads.find((item) => item.id === state.activeThreadId)
     return thread?.usage?.totalCredits ?? 0
   })
 
   const [text, setText] = useState('')
+  const draftThread = useRef<string | null>(null)
   const [delivery, setDelivery] = useState<Delivery>('interrupt')
   const [modelId, setModelId] = useState('')
   const [menu, setMenu] = useState<'model' | 'device' | 'mode' | 'usage' | null>(null)
@@ -77,6 +80,14 @@ export function ChatBar({
   const picker = useRef<HTMLInputElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const recognition = useRef<SpeechRecognitionLike | null>(null)
+
+  useEffect(() => {
+    if (draftThread.current === threadId) return
+    draftThread.current = threadId
+    setText(drafts.get(threadId))
+    // A restored draft should be ready to send the moment the tab opens.
+    requestAnimationFrame(() => area.current?.focus())
+  }, [threadId])
 
   useEffect(() => {
     setQueued(outbox.list())
@@ -126,6 +137,7 @@ export function ChatBar({
     if ((!body && !files.length) || sending || externalBusy) return
     const attached = files
     setText('')
+    drafts.clear(threadId)
     setFiles([])
     if (onSubmit) {
       await onSubmit(body, { modelId: modelId || null, files: attached })
@@ -219,7 +231,10 @@ export function ChatBar({
             spellCheck={false}
             aria-label={placeholder}
             placeholder={placeholder}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value)
+              drafts.set(threadId, event.target.value)
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()

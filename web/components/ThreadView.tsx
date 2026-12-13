@@ -225,7 +225,7 @@ export function ThreadView({ threadId }: { threadId: string }) {
               </div>
             </div>
           ) : (
-            <Transcript feed={feed} />
+            <Transcript feed={feed} threadId={threadId} />
           )}
           <ChatBar />
         </div>

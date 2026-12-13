@@ -548,10 +548,17 @@ export const useApp = create<State>()((set, get) => ({
   },
 
   renameThread: async (threadId, title) => {
+    const previous = get().threads.find((item) => item.id === threadId)?.title ?? null
+    set((state) => ({
+      threads: state.threads.map((item) => (item.id === threadId ? { ...item, title } : item)),
+    }))
     try {
       const thread = await api.threads.rename(threadId, title)
       set((state) => ({ threads: state.threads.map((item) => (item.id === thread.id ? thread : item)) }))
     } catch (error) {
+      set((state) => ({
+        threads: state.threads.map((item) => (item.id === threadId ? { ...item, title: previous } : item)),
+      }))
       const described = describe(error)
       get().toast('bad', described.title, described.body)
     }
@@ -818,11 +825,22 @@ export const useApp = create<State>()((set, get) => ({
   },
 
   updateIssueState: async (code, stateId) => {
+    const previous = get().issueDetail
+    const nextState = get().issueStates.find((entry) => entry.id === stateId)
+    if (previous) {
+      set({
+        issueDetail: {
+          ...previous,
+          state: { id: stateId, name: nextState?.name ?? previous.state?.name, type: nextState?.type ?? previous.state?.type },
+        },
+      })
+    }
     try {
       const updated = await api.issuesDetail.update(code, { stateId })
       set({ issueDetail: updated.issue ?? updated })
       await get().loadIssues()
     } catch (error) {
+      set({ issueDetail: previous })
       const described = describe(error)
       get().toast('bad', described.title, described.body)
     }
@@ -929,6 +947,7 @@ export const useApp = create<State>()((set, get) => ({
   },
 
   toggleInspector: (open) => set((state) => ({ inspectorOpen: open ?? !state.inspectorOpen })),
+
 
   updateSettings: (patch) => {
     const next = { ...get().settings, ...patch }
