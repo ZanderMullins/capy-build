@@ -1,0 +1,24 @@
+{
+  "name": "Nightly standup",
+  "version": "1.0.0",
+  "kind": "automation",
+  "description": "Every morning, summarise what each build shipped yesterday, what is stuck, and what needs a human decision.",
+  "tags": [
+    "standup",
+    "summary",
+    "automation",
+    "cost"
+  ],
+  "author": "capy-build",
+  "files": [
+    "automation.json"
+  ],
+  "install": {
+    "steps": [
+      {
+        "kind": "note",
+        "note": "Creates a scheduled thread that reports each morning at 08:00"
+      }
+    ]
+  }
+}

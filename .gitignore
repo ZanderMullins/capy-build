@@ -7,3 +7,6 @@ dist/
 build-token
 .env
 *.local
+web/.next/
+web/out/
+web/node_modules/

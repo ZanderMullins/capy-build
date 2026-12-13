@@ -1,0 +1,37 @@
+{
+  "name": "Vercel ship",
+  "version": "1.1.0",
+  "kind": "automation",
+  "description": "A saved release prompt: build, run the checks, deploy to Vercel preview, and report the URL to the thread.",
+  "tags": [
+    "deploy",
+    "vercel",
+    "automation"
+  ],
+  "author": "capy-build",
+  "files": [
+    "automation.json",
+    "prompt.md"
+  ],
+  "install": {
+    "steps": [
+      {
+        "kind": "write",
+        "from": "prompt.md",
+        "to": "playbooks/vercel-ship.md",
+        "note": "Writes the release prompt"
+      },
+      {
+        "kind": "note",
+        "note": "Add VERCEL_TOKEN to the thread's environment variables before running it"
+      }
+    ],
+    "env": [
+      "VERCEL_TOKEN"
+    ],
+    "requires": [
+      "node",
+      "git"
+    ]
+  }
+}

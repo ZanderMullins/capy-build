@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "sentry": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@sentry/mcp-server"
+      ],
+      "env": {
+        "SENTRY_HOST": "sentry.io"
+      },
+      "note": "Reads SENTRY_AUTH_TOKEN from the thread environment; the token is never stored in this manifest."
+    }
+  }
+}

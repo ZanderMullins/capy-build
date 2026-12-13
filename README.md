@@ -25,6 +25,28 @@ and a composer that can route a single message to a different model.
 | **Appearance** | Themes as data (four built in) with live self-previewing cards, six accent pairs, density, and a local UI add-on system for extra themes, command-palette entries, and declarative panels. |
 | **Command palette** | <kbd>Ctrl/Cmd</kbd>+<kbd>K</kbd> for builds, recipes, themes, and add-on commands. <kbd>?</kbd> opens the shortcut sheet. |
 
+## Two clients in one repo
+
+- **`web/`** — the Next.js client (recommended): a full SPA served by Next, with the API key sealed in an
+  encrypted httpOnly cookie and every Capy call proxied through the app's own routes. The browser never
+  holds the key, and SSE is forwarded so live transcripts work without CORS or header tricks.
+- **root** — the Electron desktop client, for offline work and OS-level notifications.
+
+### Run the web client
+
+```bash
+cd web
+npm install
+npm run dev            # http://localhost:3000
+```
+
+Point it at a different API (a mock, a proxy, a self-hosted instance) with `CAPY_API_BASE`, and set
+`CAPY_COOKIE_SECURE=true` when it is served over HTTPS.
+
+```bash
+CAPY_API_BASE=http://127.0.0.1:8787/api/v1 npm run start   # against the mock in ../scripts
+```
+
 ## Requirements
 
 - Node.js 20 or newer

@@ -1,0 +1,41 @@
+{
+  "name": "Sentry triage",
+  "version": "0.9.1",
+  "kind": "mcp",
+  "description": "Read issues, stack traces, and release health from Sentry so a build can start from a real production error instead of a guess.",
+  "tags": [
+    "observability",
+    "errors",
+    "triage",
+    "mcp"
+  ],
+  "author": "community",
+  "files": [
+    "mcp.json",
+    "triage.md"
+  ],
+  "install": {
+    "steps": [
+      {
+        "kind": "write",
+        "from": "mcp.json",
+        "to": ".capy/mcp/sentry.json",
+        "note": "Registers the Sentry MCP server"
+      },
+      {
+        "kind": "write",
+        "from": "triage.md",
+        "to": "playbooks/sentry-triage.md",
+        "note": "Writes the triage checklist"
+      }
+    ],
+    "env": [
+      "SENTRY_AUTH_TOKEN",
+      "SENTRY_ORG",
+      "SENTRY_PROJECT"
+    ],
+    "requires": [
+      "node"
+    ]
+  }
+}

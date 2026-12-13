@@ -1,0 +1,345 @@
+[
+  {
+    "slug": "api-contract-guard",
+    "manifest": {
+      "name": "Contract guard",
+      "version": "2.0.0",
+      "kind": "tool",
+      "description": "A CLI that diffs your OpenAPI document against the last release and fails when a breaking change slips in.",
+      "tags": [
+        "api",
+        "openapi",
+        "cli",
+        "ci"
+      ],
+      "author": "community",
+      "files": [
+        "use.md"
+      ],
+      "install": {
+        "steps": [
+          {
+            "kind": "command",
+            "command": "npx -y @redocly/cli lint openapi.json",
+            "note": "Lints the contract"
+          },
+          {
+            "kind": "note",
+            "note": "Wire the linter into CI as a required check"
+          }
+        ],
+        "requires": [
+          "node"
+        ]
+      }
+    }
+  },
+  {
+    "slug": "git-ship",
+    "manifest": {
+      "name": "Ship it",
+      "version": "1.2.0",
+      "kind": "playbook",
+      "description": "The end-to-end ship loop: run the narrowest real check, commit in small slices, open a PR, watch CI, and reply with the evidence.",
+      "tags": [
+        "git",
+        "pull-request",
+        "ci",
+        "workflow"
+      ],
+      "author": "capy-build",
+      "homepage": "https://docs.capy.ai/api-reference/overview",
+      "files": [
+        "playbook.md",
+        "prompts/ship-pr.md"
+      ],
+      "install": {
+        "steps": [
+          {
+            "kind": "write",
+            "from": "playbook.md",
+            "to": "playbooks/ship-it.md",
+            "note": "Writes the ship playbook into the workspace"
+          },
+          {
+            "kind": "write",
+            "from": "prompts/ship-pr.md",
+            "to": "playbooks/ship-it-pr-prompt.md",
+            "note": "Writes the PR prompt template"
+          }
+        ],
+        "requires": [
+          "git"
+        ]
+      }
+    }
+  },
+  {
+    "slug": "midnight-ui-kit",
+    "manifest": {
+      "name": "Midnight UI kit",
+      "version": "1.0.0",
+      "kind": "ui",
+      "description": "A high-contrast dark skin plus palette commands and a thread-header panel for Capy Build itself.",
+      "tags": [
+        "theme",
+        "ui",
+        "palette"
+      ],
+      "author": "capy-build",
+      "files": [
+        "capy-addon.json"
+      ],
+      "install": {
+        "steps": [
+          {
+            "kind": "note",
+            "note": "Adds a theme, palette commands, and a header panel to the client"
+          }
+        ]
+      },
+      "ui": {
+        "theme": {
+          "id": "midnight-ink",
+          "label": "Midnight Ink",
+          "base": "dark",
+          "tokens": {
+            "--bg": "#070910",
+            "--bg-deep": "#04060b",
+            "--panel": "#0d1120",
+            "--panel-2": "#131a2c",
+            "--panel-3": "#1b2438",
+            "--border": "#1e2740",
+            "--border-strong": "#2c3a5c",
+            "--text": "#eef2ff",
+            "--muted": "#8b96b5",
+            "--faint": "#5a6480",
+            "--accent": "#8b7dff",
+            "--accent-2": "#39e0c0",
+            "--accent-soft": "rgba(139, 125, 255, 0.16)",
+            "--code-bg": "#080b14"
+          }
+        },
+        "palettes": [
+          {
+            "id": "audit-build",
+            "label": "Audit the open build",
+            "keywords": [
+              "audit",
+              "review",
+              "cost"
+            ],
+            "action": {
+              "kind": "insert-prompt",
+              "text": "Audit this build: what is unverified, what is fragile, and what would you change before shipping? Be specific about files."
+            }
+          },
+          {
+            "id": "cheap-pass",
+            "label": "Route mechanical work to the cheap model",
+            "keywords": [
+              "cost",
+              "model",
+              "routing"
+            ],
+            "action": {
+              "kind": "navigate",
+              "view": "armor"
+            }
+          },
+          {
+            "id": "open-docs",
+            "label": "Open the Capy API reference",
+            "keywords": [
+              "docs",
+              "api"
+            ],
+            "action": {
+              "kind": "open-url",
+              "url": "https://docs.capy.ai/api-reference/overview"
+            }
+          }
+        ],
+        "panels": [
+          {
+            "id": "build-cost",
+            "title": "Build spend",
+            "slot": "thread-header",
+            "widget": {
+              "kind": "stat",
+              "label": "This thread",
+              "source": "thread-cost"
+            }
+          },
+          {
+            "id": "builder-prompts",
+            "title": "Builder prompts",
+            "slot": "sidebar-footer",
+            "widget": {
+              "kind": "prompt-palette",
+              "prompts": [
+                {
+                  "label": "Tighten the tests",
+                  "text": "Tighten the tests around the last change: cover the edge cases you skipped and prove them."
+                },
+                {
+                  "label": "Cut the scope",
+                  "text": "Cut this build down to the smallest slice that is genuinely useful today. Tell me what you dropped."
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "slug": "nightly-standup",
+    "manifest": {
+      "name": "Nightly standup",
+      "version": "1.0.0",
+      "kind": "automation",
+      "description": "Every morning, summarise what each build shipped yesterday, what is stuck, and what needs a human decision.",
+      "tags": [
+        "standup",
+        "summary",
+        "automation",
+        "cost"
+      ],
+      "author": "capy-build",
+      "files": [
+        "automation.json"
+      ],
+      "install": {
+        "steps": [
+          {
+            "kind": "note",
+            "note": "Creates a scheduled thread that reports each morning at 08:00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "slug": "playwright-audit",
+    "manifest": {
+      "name": "Playwright auditor",
+      "version": "1.0.3",
+      "kind": "mcp",
+      "description": "Drive a real browser from the agent: click through a build, capture screenshots, read the console, and assert the UI actually works.",
+      "tags": [
+        "browser",
+        "testing",
+        "screenshots",
+        "mcp"
+      ],
+      "author": "community",
+      "files": [
+        "mcp.json",
+        "README.md"
+      ],
+      "install": {
+        "steps": [
+          {
+            "kind": "write",
+            "from": "mcp.json",
+            "to": ".capy/mcp/playwright.json",
+            "note": "Registers the Playwright MCP server"
+          },
+          {
+            "kind": "command",
+            "command": "npx -y @playwright/mcp@latest --version",
+            "note": "Warms the package cache"
+          }
+        ],
+        "requires": [
+          "node"
+        ]
+      }
+    }
+  },
+  {
+    "slug": "sentry-triage",
+    "manifest": {
+      "name": "Sentry triage",
+      "version": "0.9.1",
+      "kind": "mcp",
+      "description": "Read issues, stack traces, and release health from Sentry so a build can start from a real production error instead of a guess.",
+      "tags": [
+        "observability",
+        "errors",
+        "triage",
+        "mcp"
+      ],
+      "author": "community",
+      "files": [
+        "mcp.json",
+        "triage.md"
+      ],
+      "install": {
+        "steps": [
+          {
+            "kind": "write",
+            "from": "mcp.json",
+            "to": ".capy/mcp/sentry.json",
+            "note": "Registers the Sentry MCP server"
+          },
+          {
+            "kind": "write",
+            "from": "triage.md",
+            "to": "playbooks/sentry-triage.md",
+            "note": "Writes the triage checklist"
+          }
+        ],
+        "env": [
+          "SENTRY_AUTH_TOKEN",
+          "SENTRY_ORG",
+          "SENTRY_PROJECT"
+        ],
+        "requires": [
+          "node"
+        ]
+      }
+    }
+  },
+  {
+    "slug": "vercel-ship",
+    "manifest": {
+      "name": "Vercel ship",
+      "version": "1.1.0",
+      "kind": "automation",
+      "description": "A saved release prompt: build, run the checks, deploy to Vercel preview, and report the URL to the thread.",
+      "tags": [
+        "deploy",
+        "vercel",
+        "automation"
+      ],
+      "author": "capy-build",
+      "files": [
+        "automation.json",
+        "prompt.md"
+      ],
+      "install": {
+        "steps": [
+          {
+            "kind": "write",
+            "from": "prompt.md",
+            "to": "playbooks/vercel-ship.md",
+            "note": "Writes the release prompt"
+          },
+          {
+            "kind": "note",
+            "note": "Add VERCEL_TOKEN to the thread's environment variables before running it"
+          }
+        ],
+        "env": [
+          "VERCEL_TOKEN"
+        ],
+        "requires": [
+          "node",
+          "git"
+        ]
+      }
+    }
+  }
+]
