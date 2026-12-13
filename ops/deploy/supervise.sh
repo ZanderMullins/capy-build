@@ -24,7 +24,9 @@ export PORT
 cd "$LIVE/web" || { echo "no checkout at $LIVE/web"; exit 1; }
 
 while true; do
-  node_modules/.bin/next start -p "$PORT" -H 0.0.0.0 >>"$LOG_DIR/next.log" 2>&1 &
+  # 9>&- keeps the child from inheriting the supervisor lock; otherwise the
+  # lock outlives the supervisor and a redeploy cannot take over cleanly.
+  node_modules/.bin/next start -p "$PORT" -H 0.0.0.0 9>&- >>"$LOG_DIR/next.log" 2>&1 &
   echo $! >"$PID_FILE"
   echo "$(date -Is) started next pid $(cat "$PID_FILE") on :$PORT" >>"$LOG_DIR/supervisor.log"
   wait $!

@@ -80,19 +80,43 @@ stop_next() {
   rm -f "$PID_FILE"
 }
 
-# Replace any running supervisor rather than leaving it to its own 3s back-off,
-# so the new server binds as soon as Node has booted.
-restart_supervisor() {
-  if pgrep -f "ops/deploy/supervise.sh" >/dev/null 2>&1; then
-    echo "==> restarting the supervisor"
-    pkill -TERM -f "ops/deploy/supervise.sh" 2>/dev/null || true
-    sleep 1
+supervisor_running() {
+  pgrep -f "ops/deploy/supervise.sh" >/dev/null 2>&1
+}
+
+stop_supervisor() {
+  supervisor_running || return 0
+  echo "==> stopping the supervisor"
+  pkill -TERM -f "ops/deploy/supervise.sh" 2>/dev/null || true
+  local waited=0
+  while supervisor_running && [ "$waited" -lt 10 ]; do
+    sleep 0.5
+    waited=$((waited + 1))
+  done
+  if supervisor_running; then
     pkill -KILL -f "ops/deploy/supervise.sh" 2>/dev/null || true
-  else
-    echo "==> starting the supervisor"
+    sleep 1
   fi
-  setsid nohup "$LIVE/ops/deploy/supervise.sh" >>"$LOG_DIR/supervisor.log" 2>&1 &
-  sleep 1
+}
+
+# Replace any running supervisor rather than leaving it to its own 3s back-off,
+# so the new server binds as soon as Node has booted. Retried, because the lock
+# can still be held for a moment by a server that is just exiting.
+restart_supervisor() {
+  stop_supervisor
+  local attempt
+  for attempt in 1 2 3; do
+    echo "==> starting the supervisor"
+    setsid nohup "$LIVE/ops/deploy/supervise.sh" >>"$LOG_DIR/supervisor.log" 2>&1 &
+    sleep 2
+    if supervisor_running; then
+      return 0
+    fi
+    echo "==> supervisor exited immediately (lock still held?), retrying $attempt/3"
+    stop_supervisor
+  done
+  echo "!! could not keep a supervisor running" >&2
+  return 1
 }
 
 echo "==> restarting"
