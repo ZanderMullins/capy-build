@@ -845,3 +845,7 @@ kbd {
   contain-intrinsic-size: auto 140px;
 }
 .turn { contain-intrinsic-size: auto 260px; }
+
+/* login: the demo entry sits above the key form when a preview offers one */
+.login-demo { display: flex; flex-direction: column; gap: 7px; padding: 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ember-1) 24%, transparent); background: color-mix(in srgb, var(--ember-1) 7%, transparent); margin-bottom: 4px; }
+.login-demo .btn { justify-content: center; }

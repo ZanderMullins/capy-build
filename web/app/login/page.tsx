@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/lib/store'
 import { CapyMark } from '@/components/Brand'
@@ -13,7 +13,31 @@ export default function LoginPage() {
   const [baseUrl, setBaseUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [touched, setTouched] = useState(false)
+  const [demo, setDemo] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    let live = true
+    void fetch('/api/demo')
+      .then((response) => (response.ok ? response.json() : { enabled: false }))
+      .then((body: { enabled?: boolean }) => {
+        if (live) setDemo(Boolean(body.enabled))
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [])
+
+  const enterDemo = async () => {
+    setBusy(true)
+    const response = await fetch('/api/demo', { method: 'POST' })
+    setBusy(false)
+    if (response.ok) {
+      await useApp.getState().boot()
+      router.push('/home')
+    }
+  }
 
   const submit = async () => {
     setTouched(true)
@@ -34,6 +58,18 @@ export default function LoginPage() {
             <p className="faint small">The builder client for the Capy agent platform.</p>
           </div>
         </div>
+
+        {demo ? (
+          <div className="login-demo">
+            <button className="btn btn-primary" type="button" onClick={() => void enterDemo()} disabled={busy}>
+              <Icon name="play" size={14} />
+              Open the demo workspace
+            </button>
+            <span className="faint tiny">
+              A seeded workspace with sample builds, issues and machines — no key, no real account.
+            </span>
+          </div>
+        ) : null}
 
         <label className="field">
           <span className="field-label">Capy API key</span>
