@@ -7,8 +7,10 @@ import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
 import { useApp } from '@/lib/store'
 import { Icon } from '@/components/Icon'
+import { EmptyState, Page, PageHead } from '@/components/ui'
 
 export default function ProjectsPage() {
+  const router = useRouter()
   const projects = useApp((state) => state.projects)
   const threads = useApp((state) => state.threads)
   const load = useApp((state) => state.loadProjects)
@@ -18,7 +20,6 @@ export default function ProjectsPage() {
   const [envName, setEnvName] = useState('')
   const [envValue, setEnvValue] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
-  const router = useRouter()
 
   const stats = useMemo(() => {
     const map = new Map<string, { count: number; spend: number; live: number }>()
@@ -34,45 +35,50 @@ export default function ProjectsPage() {
   }, [threads])
 
   return (
-    <section className="page">
-      <header className="page-head">
-        <div>
-          <h1>Projects</h1>
-          <p className="muted">Projects give a build its repositories and shared environment.</p>
-        </div>
-        <button className="ghost-button" onClick={() => void load()} type="button">
-          <Icon name="refresh" size={15} />
-          Refresh
-        </button>
-      </header>
+    <Page>
+      <PageHead
+        title="Projects"
+        sub="Projects give a build its repositories and a shared environment."
+        actions={
+          <button className="btn" onClick={() => void load()} type="button">
+            <Icon name="refresh" size={14} />
+            Refresh
+          </button>
+        }
+      />
 
       {!projects.length ? (
-        <div className="list-note">
-          <p>This key can see no projects.</p>
-          <p className="muted small">Threads without a project still run — on a fresh machine with no repo.</p>
+        <div className="list">
+          <EmptyState
+            title="This key sees no projects"
+            body="Threads without a project still run — on a fresh machine with no repository. Create a project in Capy and it appears here."
+            action={
+              <Link className="btn btn-primary" href="/new">
+                <Icon name="hammer" size={14} />
+                Build without a project
+              </Link>
+            }
+            icon="folder"
+          />
         </div>
       ) : null}
 
-      <div className="card-grid">
+      <div className="cards">
         {projects.map((project) => {
           const entry = stats.get(project.id)
           const projectThreads = threads.filter((thread) => thread.projectId === project.id).slice(0, 4)
           return (
             <article className="card" key={project.id}>
               <div className="card-head">
-                <div>
+                <div className="stack" style={{ gap: 2, minWidth: 0 }}>
                   <h3>{project.name}</h3>
                   <div className="card-meta">
-                    <span className="kind">{project.code}</span>
-                    <span className="muted small">{project.visibility}</span>
-                    {entry ? (
-                      <span className="muted small">
-                        {entry.count} builds · {money(entry.spend)}
-                        {entry.live ? ` · ${entry.live} live` : ''}
-                      </span>
-                    ) : (
-                      <span className="muted small">no builds yet</span>
-                    )}
+                    <span className="chip chip-mono">{project.code}</span>
+                    <span>{project.visibility}</span>
+                    <span>
+                      {entry ? `${entry.count} builds · ${money(entry.spend)}` : 'no builds yet'}
+                      {entry?.live ? ` · ${entry.live} live` : ''}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -80,6 +86,7 @@ export default function ProjectsPage() {
               <div className="tags">
                 {project.repos.slice(0, 4).map((repo, index) => (
                   <span className="tag" key={index}>
+                    <Icon name="git-pull" size={10} />
                     {repo.fullName ?? repo.name ?? 'repo'}
                   </span>
                 ))}
@@ -87,47 +94,44 @@ export default function ProjectsPage() {
               </div>
 
               {projectThreads.length ? (
-                <div className="project-threads">
+                <div className="stack" style={{ gap: 2 }}>
                   {projectThreads.map((thread) => (
-                    <Link key={thread.id} className="project-thread" href={`/builds/${thread.id}`}>
-                      <span>{thread.title ?? thread.id}</span>
-                      <span className="muted small">{relativeTime(thread.updatedAt)}</span>
+                    <Link key={thread.id} className="rail-nav-item" href={`/builds/${thread.id}`}>
+                      <Icon name="layers" size={13} />
+                      <span className="truncate">{thread.title ?? thread.id}</span>
+                      <span className="sb-count">{relativeTime(thread.updatedAt)}</span>
                     </Link>
                   ))}
                 </div>
               ) : null}
 
               {expanded === project.id ? (
-                <div className="card-detail">
-                  <div className="detail-line">
-                    <span className="field-label">Env</span>
-                    <span className="mono-list">
-                      {envVars[project.id]?.length
-                        ? `${envVars[project.id].length} shared variables`
-                        : 'loading…'}
-                    </span>
-                  </div>
+                <div className="stack" style={{ gap: 8 }}>
+                  <span className="field-label">Environment</span>
                   {(envVars[project.id] ?? []).map((variable) => (
-                    <div className="env-row" key={variable.name}>
-                      <span>{variable.name}</span>
-                      <span className="env-set">set</span>
+                    <div className="row-between" key={variable.name}>
+                      <span className="mono">{variable.name}</span>
+                      <span className="chip chip-good">set</span>
                     </div>
                   ))}
-                  <div className="env-editor">
+                  {!envVars[project.id]?.length ? <span className="faint tiny">No shared variables yet.</span> : null}
+                  <div className="row" style={{ gap: 4 }}>
                     <input
+                      className="input input-sm"
                       value={envName}
                       placeholder="NAME"
                       spellCheck={false}
                       onChange={(event) => setEnvName(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))}
                     />
                     <input
+                      className="input input-sm"
                       value={envValue}
-                      placeholder="value (write only)"
+                      placeholder="value"
                       type="password"
                       onChange={(event) => setEnvValue(event.target.value)}
                     />
                     <button
-                      className="ghost-button"
+                      className="btn btn-sm"
                       type="button"
                       disabled={!envName || !envValue}
                       onClick={async () => {
@@ -139,23 +143,24 @@ export default function ProjectsPage() {
                       Save
                     </button>
                   </div>
+                  <span className="faint tiny">Values are write-only: the API returns names only.</span>
                 </div>
               ) : null}
 
               <div className="card-actions">
                 <button
-                  className="ghost-button"
+                  className="btn btn-sm"
                   type="button"
                   onClick={() => {
                     window.dispatchEvent(new CustomEvent('capy:pick-project', { detail: project.id }))
                     router.push('/new')
                   }}
                 >
-                  <Icon name="hammer" size={14} />
+                  <Icon name="hammer" size={13} />
                   Build here
                 </button>
                 <button
-                  className="ghost-button"
+                  className="btn btn-sm"
                   type="button"
                   onClick={() => {
                     const next = expanded === project.id ? null : project.id
@@ -163,7 +168,7 @@ export default function ProjectsPage() {
                     if (next) void loadEnvVars(project.id)
                   }}
                 >
-                  <Icon name="key" size={14} />
+                  <Icon name="key" size={13} />
                   Env
                 </button>
               </div>
@@ -171,6 +176,6 @@ export default function ProjectsPage() {
           )
         })}
       </div>
-    </section>
+    </Page>
   )
 }

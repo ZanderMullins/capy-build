@@ -1,87 +1,117 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useApp } from '@/lib/store'
 import { relativeTime } from '@/lib/format'
+import { EmptyState, Page, PageHead, Segmented, SearchBox, useListKeys } from '@/components/ui'
 import { Icon } from '@/components/Icon'
-import { EmptyNote, PageHeader } from '@/components/PageHeader'
+import { RowSkeleton } from '@/components/Skeleton'
 
 const PRIORITIES = ['urgent', 'high', 'normal', 'low'] as const
 
 export default function IssuesPage() {
+  const router = useRouter()
   const issues = useApp((state) => state.issues)
   const states = useApp((state) => state.issueStates)
   const projects = useApp((state) => state.projects)
   const load = useApp((state) => state.loadIssues)
   const create = useApp((state) => state.createIssue)
-  const detail = useApp((state) => state.issueDetail)
-  const comments = useApp((state) => state.issueComments)
-  const openIssue = useApp((state) => state.openIssue)
-  const addComment = useApp((state) => state.addIssueComment)
-  const updateState = useApp((state) => state.updateIssueState)
-  const clearDetail = useApp((state) => state.clearIssue)
-  const timeline = useApp((state) => state.issueTimeline)
 
+  const [filter, setFilter] = useState<'open' | 'all'>('open')
+  const [query, setQuery] = useState('')
+  const [priority, setPriority] = useState<string>('all')
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [priority, setPriority] = useState<string>('normal')
+  const [level, setLevel] = useState<string>('normal')
   const [projectId, setProjectId] = useState('')
-  const [filter, setFilter] = useState<'open' | 'all'>('open')
   const [busy, setBusy] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [touched, setTouched] = useState(false)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('new') === '1') setOpen(true)
+    void load()
+  }, [load])
 
   useEffect(() => {
     if (!projectId && projects.length) setProjectId(projects[0].id)
   }, [projects, projectId])
 
-  const visible = useMemo(
-    () => (filter === 'all' ? issues : issues.filter((issue) => issue.state?.type !== 'closed')),
-    [issues, filter],
-  )
+  const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return issues
+      .filter((issue) => (filter === 'all' ? true : issue.state?.type !== 'closed'))
+      .filter((issue) => (priority === 'all' ? true : issue.priority === priority))
+      .filter(
+        (issue) =>
+          !needle ||
+          issue.title.toLowerCase().includes(needle) ||
+          issue.code.toLowerCase().includes(needle),
+      )
+      .sort((a, b) => {
+        const rank = { urgent: 0, high: 1, normal: 2, low: 3 } as Record<string, number>
+        return (rank[a.priority ?? 'normal'] ?? 2) - (rank[b.priority ?? 'normal'] ?? 2)
+      })
+  }, [issues, filter, priority, query])
 
-  const ready = Boolean(projectId && title.trim())
+  const { activeIndex, setActiveIndex } = useListKeys(rows.length, (index) => {
+    const issue = rows[index]
+    if (issue) router.push(`/issues/${issue.code}`)
+  })
 
+  const ready = Boolean(projectId && title.trim().length > 3)
   const submit = async () => {
+    setTouched(true)
     if (!ready) return
     setBusy(true)
-    const ok = await create({ projectId, title: title.trim(), description: description.trim() || undefined, priority })
+    const ok = await create({
+      projectId,
+      title: title.trim(),
+      description: description.trim() || undefined,
+      priority: level,
+    })
     setBusy(false)
     if (ok) {
       setOpen(false)
       setTitle('')
       setDescription('')
+      setTouched(false)
     }
   }
 
+  const openCount = issues.filter((issue) => issue.state?.type !== 'closed').length
+
   return (
-    <section className="page">
-      <PageHeader
-        face="detective"
+    <Page>
+      <PageHead
         title="Issues"
-        subtitle="The work each build delivers, tracked in the project the build runs in."
-      >
-        <button className="ghost-button" onClick={() => void load()} type="button">
-          <Icon name="refresh" size={15} />
-          Refresh
-        </button>
-        <button className="primary-button" onClick={() => setOpen((current) => !current)} type="button">
-          <Icon name="plus" size={15} />
-          New issue
-        </button>
-      </PageHeader>
+        sub="The work each build delivers, tracked in the project the build runs in."
+        actions={
+          <>
+            <button className="btn" type="button" onClick={() => void load()}>
+              <Icon name="refresh" size={14} />
+              Refresh
+            </button>
+            <button className="btn btn-primary" type="button" onClick={() => setOpen((value) => !value)}>
+              <Icon name="plus" size={14} />
+              New issue
+            </button>
+          </>
+        }
+      />
 
       {open ? (
-        <div className="panel">
+        <div className="panel" style={{ marginBottom: 12 }}>
           <div className="panel-head">
             <h2>New issue</h2>
-            <span className="muted small">{states.length} states</span>
+            <span className="faint tiny">{states.length} states available</span>
           </div>
           <div className="form-grid">
             <label className="field">
               <span className="field-label">Project</span>
-              <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+              <select className="select" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
                 <option value="">Pick a project</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
@@ -92,7 +122,7 @@ export default function IssuesPage() {
             </label>
             <label className="field">
               <span className="field-label">Priority</span>
-              <select value={priority} onChange={(event) => setPriority(event.target.value)}>
+              <select className="select" value={level} onChange={(event) => setLevel(event.target.value)}>
                 {PRIORITIES.map((value) => (
                   <option key={value} value={value}>
                     {value}
@@ -103,143 +133,107 @@ export default function IssuesPage() {
             <label className="field field-wide">
               <span className="field-label">Title</span>
               <input
+                className="input"
                 value={title}
+                aria-invalid={Boolean(touched && title.trim().length <= 3)}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Invoice totals parse as zero when the row ends with a dash"
               />
+              {touched && title.trim().length <= 3 ? (
+                <span className="field-error">A title needs at least four characters.</span>
+              ) : null}
             </label>
             <label className="field field-wide">
               <span className="field-label">Description</span>
-              <textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
+              <textarea
+                className="textarea"
+                rows={3}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="What happens, what should happen, and how to reproduce it."
+              />
             </label>
           </div>
-          <div className="page-actions">
-            <button className="primary-button" onClick={submit} disabled={!ready || busy} type="button">
-              <Icon name="clipboard" size={15} />
+          <div className="form-actions">
+            <button className="btn btn-primary" onClick={submit} disabled={busy} type="button">
+              <Icon name="clipboard" size={14} />
               {busy ? 'Creating…' : 'Create issue'}
             </button>
-            <button className="ghost-button" onClick={() => setOpen(false)} type="button">
+            <button className="btn" onClick={() => setOpen(false)} type="button">
               Cancel
             </button>
+            <span className="grow" />
+            <span className="faint tiny">{ready ? 'Ready' : 'Pick a project and write a title'}</span>
           </div>
         </div>
       ) : null}
 
-      <div className="filter-row">
-        <button
-          type="button"
-          className={`filter${filter === 'open' ? ' filter-on' : ''}`}
-          onClick={() => setFilter('open')}
-        >
-          Open ({issues.filter((issue) => issue.state?.type !== 'closed').length})
-        </button>
-        <button
-          type="button"
-          className={`filter${filter === 'all' ? ' filter-on' : ''}`}
-          onClick={() => setFilter('all')}
-        >
-          All ({issues.length})
-        </button>
+      <div className="toolbar">
+        <Segmented
+          label="Filter issues"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { id: 'open', label: 'Open', count: openCount },
+            { id: 'all', label: 'All', count: issues.length },
+          ]}
+        />
+        <SearchBox value={query} onChange={setQuery} placeholder="Search issues" />
+        <span className="toolbar-spacer" />
+        <label className="row tiny faint" style={{ gap: 6 }}>
+          Priority
+          <select className="select input-sm" value={priority} onChange={(event) => setPriority(event.target.value)}>
+            <option value="all">Any</option>
+            {PRIORITIES.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      <div className="addon-list">
-        {visible.map((issue) => (
-          <button key={issue.id} className="issue-row" type="button" onClick={() => void openIssue(issue.code)}>
-            <span className="issue-code">{issue.code}</span>
-            <span>{issue.title}</span>
-            <span className="muted small">{issue.priority ?? ''}</span>
-            <span className="issue-state">{issue.state?.name ?? 'open'}</span>
-          </button>
+      <div className="list">
+        <div className="list-head">
+          <span style={{ width: 74 }}>Code</span>
+          <span style={{ flex: 1 }}>Title</span>
+          <span style={{ width: 90 }}>Priority</span>
+          <span style={{ width: 110 }}>State</span>
+          <span style={{ width: 82, textAlign: 'right' }}>Updated</span>
+        </div>
+        {!issues.length ? <RowSkeleton rows={4} /> : null}
+        {rows.map((issue, index) => (
+          <Link
+            key={issue.id}
+            href={`/issues/${issue.code}`}
+            className="list-row"
+            data-list-index={index}
+            data-active={index === activeIndex}
+            onMouseEnter={() => setActiveIndex(index)}
+          >
+            <span className="mono faint" style={{ width: 74 }}>
+              {issue.code}
+            </span>
+            <span className="list-main">
+              <span className="list-title">{issue.title}</span>
+            </span>
+            <span className={`prio prio-${issue.priority ?? 'normal'}`} style={{ width: 90 }}>
+              <span className="dot" style={{ background: 'currentColor' }} />
+              {issue.priority ?? 'normal'}
+            </span>
+            <span style={{ width: 110 }}>
+              <span className="chip">{issue.state?.name ?? 'open'}</span>
+            </span>
+            <span className="tiny faint" style={{ width: 82, textAlign: 'right' }}>
+              {issue.updatedAt ? relativeTime(issue.updatedAt) : '—'}
+            </span>
+          </Link>
         ))}
-        {!visible.length ? (
-          <EmptyNote face="detective" title="No issues in view" body="Create one and ask a build to close it." />
+        {!issues.length ? null : null}
+        {issues.length > 0 && !rows.length ? (
+          <EmptyState title="No issues in view" body="Clear the filter or raise a new issue." icon="clipboard" />
         ) : null}
       </div>
-
-      {detail
-        ? createPortal(
-            <aside className="issue-drawer">
-          <div className="inspector-head">
-            <span className="mono-list">{detail.code}</span>
-            <button className="icon-button" type="button" onClick={clearDetail} aria-label="Close">
-              <Icon name="x" size={14} />
-            </button>
-          </div>
-          <div className="issue-drawer-body">
-            <h2 className="issue-drawer-title">{detail.title}</h2>
-            <div className="card-meta">
-              <span className="muted small">{detail.priority ?? 'normal'}</span>
-              {detail.state?.name ? <span className="issue-state">{detail.state.name}</span> : null}
-            </div>
-
-            <label className="field">
-              <span className="field-label">State</span>
-              <select
-                value={detail.state?.id ?? ''}
-                onChange={(event) => void updateState(detail.code, event.target.value)}
-              >
-                {states.map((state) => (
-                  <option key={state.id} value={state.id}>
-                    {state.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {detail.description ? <p className="issue-body">{detail.description}</p> : null}
-
-            {timeline.length ? (
-              <>
-                <div className="group-label">Timeline</div>
-                <div className="timeline">
-                  {timeline.slice(0, 8).map((event: any) => (
-                    <div className="timeline-row" key={event.id}>
-                      <span className="timeline-kind">{String(event.kind ?? '').replace(/_/g, ' ')}</span>
-                      <span className="muted small">
-                        {event.actor?.name ? `${event.actor.name} · ` : ''}
-                        {relativeTime(event.createdAt)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : null}
-
-            <div className="group-label">Comments</div>
-            {comments.length ? (
-              comments.map((comment: any) => (
-                <div className="comment" key={comment.id}>
-                  <div className="row-meta">
-                    <span className="row-who">{comment.author?.name ?? 'someone'}</span>
-                    <span className="row-time">{relativeTime(comment.createdAt)}</span>
-                  </div>
-                  <p>{comment.body}</p>
-                </div>
-              ))
-            ) : (
-              <p className="muted small">No comments yet.</p>
-            )}
-
-            <div className="field">
-              <textarea rows={3} value={draft} placeholder="Leave a comment" onChange={(event) => setDraft(event.target.value)} />
-              <button
-                className="primary-button"
-                type="button"
-                disabled={!draft.trim()}
-                onClick={async () => {
-                  await addComment(detail.code, draft.trim())
-                  setDraft('')
-                }}
-              >
-                <Icon name="send" size={14} />
-                Comment
-              </button>
-            </div>
-          </div>
-            </aside>,
-            document.body,
-          )
-        : null}
-    </section>
+    </Page>
   )
 }

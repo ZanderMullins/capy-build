@@ -39,6 +39,7 @@ export interface Message {
   model?: string
   callId?: string
   createdAt?: string
+  pending?: boolean
 }
 
 export interface TranscriptPage {
@@ -258,8 +259,8 @@ export const DEFAULT_SETTINGS: Settings = {
   mechanicalModelId: null,
   defaultMachineSize: 'medium',
   costAlertThreshold: 5,
-  themeId: 'midnight',
-  accentId: 'aurora',
+  themeId: 'graphite',
+  accentId: 'default',
   density: 'comfortable',
   pinnedThreadIds: [],
   sidebarFilter: 'all',

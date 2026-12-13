@@ -32,28 +32,25 @@ function SubagentRow({ id, path, title, status, cost }: { id: string; path: stri
   }
 
   return (
-    <div className="subagent">
-      <button className="subagent-head" type="button" onClick={() => void toggle()}>
-        <span className="subagent-path">{path}</span>
-        <span className="subagent-title">{title ?? 'subagent'}</span>
-        <span className="muted small mono-cost">{cost > 0 ? money(creditsToDollars(cost)) : '—'}</span>
-        <Icon name="chevron" size={13} style={{ transform: open ? 'rotate(90deg)' : 'none' }} />
+    <div className="tool-row" data-open={open} style={{ marginBottom: 4 }}>
+      <button className="tool-head" type="button" onClick={() => void toggle()} aria-expanded={open}>
+        <Icon name="chev" size={10} className="tool-chev" />
+        <span className="mono">{path}</span>
+        <span className="tool-summary">{title ?? 'subagent'}</span>
+        <span className="faint tiny mono">{cost > 0 ? money(creditsToDollars(cost)) : '—'}</span>
+        <StatusPill status={(status === 'done' ? 'idle' : status) as never} showLabel={false} />
       </button>
-      <div className="subagent-status">
-        <StatusPill status={(status === 'done' ? 'idle' : status) as never} small />
-      </div>
       {open ? (
-        <div className="subagent-log">
-          {loading ? <span className="muted small">Loading…</span> : null}
+        <div className="tool-detail">
+          {loading ? 'Loading…' : null}
           {messages?.length
             ? messages.slice(-8).map((message) => (
-                <div key={message.id} className="subagent-line">
-                  <span className="subagent-source">{message.source}</span>
-                  <span className="subagent-text">{message.text.slice(0, 240)}</span>
+                <div key={message.id} style={{ marginBottom: 6 }}>
+                  <span className="faint">{message.source}</span> {message.text.slice(0, 400)}
                 </div>
               ))
             : !loading
-              ? <span className="muted small">No messages yet.</span>
+              ? 'No messages yet.'
               : null}
         </div>
       ) : null}
@@ -69,24 +66,35 @@ export function Inspector({ threadId }: { threadId: string }) {
   const toggleInspector = useApp((state) => state.toggleInspector)
 
   return (
-    <aside className="inspector">
-      <div className="inspector-head">
-        <div className="inspector-tabs">
-          {(['subagents', 'files', 'info'] as Tab[]).map((entry) => (
-            <button
-              key={entry}
-              type="button"
-              className={`inspector-tab${tab === entry ? ' inspector-tab-on' : ''}`}
-              onClick={() => setTab(entry)}
-            >
-              {entry === 'subagents' ? `Subagents${subagents.length ? ` ${subagents.length}` : ''}` : null}
-              {entry === 'files' ? `Files${attachments.length ? ` ${attachments.length}` : ''}` : null}
-              {entry === 'info' ? 'Info' : null}
-            </button>
-          ))}
-        </div>
-        <button className="icon-button" type="button" onClick={() => toggleInspector(false)} title="Hide panel">
-          <Icon name="x" size={14} />
+    <aside className="inspector" aria-label="Build details">
+      <div className="inspector-head" role="tablist">
+        {(
+          [
+            ['subagents', `Subagents${subagents.length ? ` ${subagents.length}` : ''}`],
+            ['files', `Files${attachments.length ? ` ${attachments.length}` : ''}`],
+            ['info', 'Info'],
+          ] as Array<[Tab, string]>
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className="insp-tab"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+        <button
+          className="btn-icon"
+          style={{ marginLeft: 'auto' }}
+          type="button"
+          onClick={() => toggleInspector(false)}
+          title="Hide panel"
+          aria-label="Hide panel"
+        >
+          <Icon name="x" size={13} />
         </button>
       </div>
 
@@ -104,65 +112,64 @@ export function Inspector({ threadId }: { threadId: string }) {
               />
             ))
           ) : (
-            <div className="inspect-note">No subagents yet. Ask the agent to fan out and they appear here.</div>
+            <div className="insp-note">No subagents. Ask the agent to fan out and they appear here.</div>
           )
         ) : null}
 
         {tab === 'files' ? (
           attachments.length ? (
             attachments.map((file) => (
-              <div className="file-row" key={`${file.messageId}-${file.id}`}>
-                <span className="file-icon">
-                  <Icon name="file" size={15} />
-                </span>
-                <div className="file-meta">
-                  <span className="file-name" title={file.name}>
-                    {file.name}
-                  </span>
-                  <span className="muted small">
+              <div className="insp-row" key={`${file.messageId}-${file.id}`}>
+                <Icon name="file" size={14} />
+                <div className="stack grow" style={{ gap: 0, minWidth: 0 }}>
+                  <span className="truncate">{file.name}</span>
+                  <span className="faint tiny">
                     {bytes(file.sizeBytes)} · {file.source} · {relativeTime(file.createdAt)}
                   </span>
                 </div>
                 <a
-                  className="icon-button"
+                  className="btn-icon"
                   href={api.attachments.downloadUrl(threadId, file.id)}
                   download={file.name}
                   title="Download"
+                  aria-label={`Download ${file.name}`}
                 >
-                  <Icon name="arrow" size={14} style={{ transform: 'rotate(90deg)' }} />
+                  <Icon name="arrow-down" size={13} />
                 </a>
               </div>
             ))
           ) : (
-            <div className="inspect-note">No files on this thread yet.</div>
+            <div className="insp-note">No files on this build yet.</div>
           )
         ) : null}
 
         {tab === 'info' ? (
-          <div className="info-list">
+          <div>
             <div className="info-row">
               <span className="field-label">Status</span>
-              {thread ? <StatusPill status={thread.status} small /> : <span>—</span>}
+              {thread ? <StatusPill status={thread.status} /> : <span>—</span>}
             </div>
             <div className="info-row">
               <span className="field-label">Model</span>
-              <span className="mono-list">{thread?.lastModelId ?? 'default'}</span>
+              <span className="mono">{thread?.lastModelId ?? 'default'}</span>
             </div>
             <div className="info-row">
               <span className="field-label">Spend</span>
-              <span className="mono-list">{money(creditsToDollars(thread?.usage?.totalCredits ?? 0))}</span>
+              <span className="mono">{money(creditsToDollars(thread?.usage?.totalCredits ?? 0))}</span>
             </div>
             <div className="info-row">
               <span className="field-label">Project</span>
-              <span className="mono-list">{thread?.projectId ?? 'none'}</span>
+              <span className="mono truncate">{thread?.projectId ?? 'none'}</span>
             </div>
             <div className="info-row">
-              <span className="field-label">Thread</span>
-              <span className="mono-list">{threadId}</span>
+              <span className="field-label">Build id</span>
+              <span className="mono truncate" title={threadId}>
+                {threadId}
+              </span>
             </div>
             <div className="info-row">
               <span className="field-label">Updated</span>
-              <span className="mono-list">{thread ? relativeTime(thread.updatedAt) : '—'}</span>
+              <span className="mono">{thread ? relativeTime(thread.updatedAt) : '—'}</span>
             </div>
           </div>
         ) : null}

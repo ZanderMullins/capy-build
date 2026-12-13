@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useApp } from '@/lib/store'
 import { Icon } from '@/components/Icon'
-import { PageHeader } from '@/components/PageHeader'
+import { Page, PageHead } from '@/components/ui'
 
 const EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh'] as const
 
@@ -16,22 +16,26 @@ export default function ReviewsPage() {
   const [pr, setPr] = useState('')
   const [effort, setEffort] = useState<string>('medium')
   const [busy, setBusy] = useState(false)
+  const [touched, setTouched] = useState(false)
 
   const findings: any[] = round?.findings ?? round?.review?.findings ?? []
+  const repoValid = /^[\w.-]+\/[\w.-]+$/.test(repo.trim())
+  const prValid = /^\d+$/.test(pr.trim())
+  const ready = repoValid && prValid
 
   const run = async () => {
-    if (!repo.trim() || !pr.trim()) return
+    setTouched(true)
+    if (!ready) return
     setBusy(true)
     await start({ repo: repo.trim(), prNumber: Number(pr), effort })
     setBusy(false)
   }
 
   return (
-    <section className="page">
-      <PageHeader
-        face="scientist"
+    <Page>
+      <PageHead
         title="Reviews"
-        subtitle="A Capy review reads the diff, verifies claims, and reports findings with severity and a fix."
+        sub="A Capy review reads the diff, verifies claims, and reports findings with severity and a fix."
       />
 
       {error ? <div className="banner banner-warn">{error}</div> : null}
@@ -39,20 +43,36 @@ export default function ReviewsPage() {
       <div className="panel">
         <div className="panel-head">
           <h2>Start a review</h2>
-          <span className="muted small">repo · pull request</span>
+          <span className="faint tiny">repo · pull request</span>
         </div>
         <div className="form-grid">
           <label className="field">
             <span className="field-label">Repository</span>
-            <input value={repo} onChange={(event) => setRepo(event.target.value)} placeholder="owner/repo" spellCheck={false} />
+            <input
+              className="input"
+              value={repo}
+              onChange={(event) => setRepo(event.target.value)}
+              placeholder="owner/repo"
+              spellCheck={false}
+              aria-invalid={Boolean(touched && !repoValid)}
+            />
+            {touched && !repoValid ? <span className="field-error">Use owner/repo.</span> : null}
           </label>
           <label className="field">
             <span className="field-label">Pull request</span>
-            <input value={pr} onChange={(event) => setPr(event.target.value)} placeholder="42" inputMode="numeric" />
+            <input
+              className="input"
+              value={pr}
+              onChange={(event) => setPr(event.target.value)}
+              placeholder="42"
+              inputMode="numeric"
+              aria-invalid={Boolean(touched && !prValid)}
+            />
+            {touched && !prValid ? <span className="field-error">Pull request numbers only.</span> : null}
           </label>
           <label className="field">
             <span className="field-label">Effort</span>
-            <select value={effort} onChange={(event) => setEffort(event.target.value)}>
+            <select className="select" value={effort} onChange={(event) => setEffort(event.target.value)}>
               {EFFORTS.map((value) => (
                 <option key={value} value={value}>
                   {value}
@@ -61,11 +81,12 @@ export default function ReviewsPage() {
             </select>
           </label>
         </div>
-        <div className="page-actions">
-          <button className="primary-button" onClick={run} disabled={busy || !repo.trim() || !pr.trim()} type="button">
-            <Icon name="shield" size={15} />
+        <div className="form-actions">
+          <button className="btn btn-primary" onClick={run} disabled={busy} type="button">
+            <Icon name="shield" size={14} />
             {busy ? 'Reviewing…' : 'Start review'}
           </button>
+          {!ready && touched ? <span className="faint tiny">Fill both fields to start.</span> : null}
         </div>
       </div>
 
@@ -76,51 +97,43 @@ export default function ReviewsPage() {
               {round.repo ?? repo}#{round.prNumber ?? pr}
             </h2>
             <span className="chip">
-              <span className={`pill-dot${round.status === 'running' ? ' pulse' : ''}`} />
+              <span className={`dot${round.status === 'running' ? ' dot-live dot-pulse' : ' dot-good'}`} />
               {round.status ?? 'pending'}
             </span>
+            {round.headSha ? <span className="chip chip-mono">head {String(round.headSha).slice(0, 7)}</span> : null}
           </div>
-          {round.headSha ? <p className="muted small mono-list">head {String(round.headSha).slice(0, 10)}</p> : null}
-
-          <div className="addon-list">
+          <div className="list" style={{ border: 0, borderRadius: 0, background: 'transparent' }}>
             {findings.map((finding) => (
-              <div className="issue-row" key={finding.id}>
-                <span className={`kind kind-${finding.severity === 'high' ? 'ui' : finding.severity === 'medium' ? 'playbook' : 'tool'}`}>
+              <div className="list-row" key={finding.id} style={{ cursor: 'default' }}>
+                <span
+                  className={`chip ${finding.severity === 'high' ? 'chip-bad' : finding.severity === 'medium' ? 'chip-warn' : ''}`}
+                  style={{ width: 62, justifyContent: 'center' }}
+                >
                   {finding.severity ?? 'note'}
                 </span>
-                <span>
-                  {finding.summary}
-                  {finding.file ? <span className="muted small"> · {finding.file}</span> : null}
+                <span className="list-main">
+                  <span className="list-title">{finding.summary}</span>
+                  {finding.file ? <span className="list-sub mono">{finding.file}</span> : null}
                 </span>
-                <span className="issue-state">{finding.status ?? 'open'}</span>
-                <span className="finding-actions">
-                  <button
-                    type="button"
-                    className="icon-button"
-                    title="Mark resolved"
-                    onClick={() => void triage(finding.id, 'resolved')}
-                  >
+                <span className="chip">{finding.status ?? 'open'}</span>
+                <span className="row" style={{ gap: 2 }}>
+                  <button className="btn-icon" title="Mark resolved" type="button" onClick={() => void triage(finding.id, 'resolved')}>
                     <Icon name="check" size={13} />
                   </button>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    title="Mark irrelevant"
-                    onClick={() => void triage(finding.id, 'irrelevant')}
-                  >
+                  <button className="btn-icon" title="Mark irrelevant" type="button" onClick={() => void triage(finding.id, 'irrelevant')}>
                     <Icon name="x" size={13} />
                   </button>
                 </span>
               </div>
             ))}
             {!findings.length ? (
-              <div className="list-note">
-                <p>{round.status === 'running' || round.status === 'pending' ? 'Reading the diff…' : 'No findings.'}</p>
+              <div className="inline-empty">
+                {round.status === 'running' || round.status === 'pending' ? 'Reading the diff…' : 'No findings.'}
               </div>
             ) : null}
           </div>
         </div>
       ) : null}
-    </section>
+    </Page>
   )
 }

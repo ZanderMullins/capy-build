@@ -1,9 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '@/lib/store'
 import type { AutomationTrigger } from '@/lib/types'
 import { Icon } from '@/components/Icon'
+import { EmptyState, Page, PageHead, SearchBox } from '@/components/ui'
 
 const TEMPLATES = [
   {
@@ -42,14 +43,25 @@ export default function AutomationsPage() {
   const create = useApp((state) => state.createAutomation)
   const load = useApp((state) => state.loadAutomations)
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [projectId, setProjectId] = useState('')
   const [name, setName] = useState('')
   const [prompt, setPrompt] = useState('')
   const [cron, setCron] = useState('0 8 * * *')
-  const [projectId, setProjectId] = useState('')
+  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
   const [busy, setBusy] = useState(false)
+  const [touched, setTouched] = useState(false)
 
-  const timezone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', [])
-  const ready = Boolean(projectId && name.trim() && prompt.trim())
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    if (!projectId && projects.length) setProjectId(projects[0].id)
+  }, [projects, projectId])
+
+  const cronValid = cron.trim().split(/\s+/).length === 5
+  const ready = Boolean(projectId && name.trim() && prompt.trim().length > 10 && cronValid)
 
   const applyTemplate = (id: string) => {
     const template = TEMPLATES.find((entry) => entry.id === id)
@@ -57,10 +69,10 @@ export default function AutomationsPage() {
     setName(template.name)
     setPrompt(template.prompt)
     setCron(template.cron)
-    setOpen(true)
   }
 
   const submit = async () => {
+    setTouched(true)
     if (!ready) return
     setBusy(true)
     const ok = await create({
@@ -75,51 +87,57 @@ export default function AutomationsPage() {
       setOpen(false)
       setName('')
       setPrompt('')
+      setTouched(false)
     }
   }
 
+  const visible = automations.filter(
+    (automation) => !query.trim() || automation.name.toLowerCase().includes(query.trim().toLowerCase()),
+  )
+
   return (
-    <section className="page">
-      <header className="page-head">
-        <div>
-          <h1>Automations</h1>
-          <p className="muted">Scheduled work that starts a build on its own — standups, nightly sweeps, debt passes.</p>
-        </div>
-        <div className="page-actions">
-          <button className="ghost-button" onClick={() => void load()} type="button">
-            <Icon name="refresh" size={15} />
-            Refresh
-          </button>
-          <button className="primary-button" onClick={() => setOpen((current) => !current)} type="button">
-            <Icon name="plus" size={15} />
-            New automation
-          </button>
-        </div>
-      </header>
+    <Page>
+      <PageHead
+        title="Automations"
+        sub="Scheduled work that starts a build on its own — standups, nightly sweeps, debt passes."
+        actions={
+          <>
+            <button className="btn" onClick={() => void load()} type="button">
+              <Icon name="refresh" size={14} />
+              Refresh
+            </button>
+            <button className="btn btn-primary" type="button" onClick={() => setOpen((value) => !value)}>
+              <Icon name="plus" size={14} />
+              New automation
+            </button>
+          </>
+        }
+      />
 
       {!projects.length ? (
-        <div className="banner banner-warn">
-          Automations belong to a project. Create one in Capy and it will show up here.
-        </div>
+        <div className="banner banner-warn">Automations belong to a project. Create one in Capy and it will show up here.</div>
       ) : null}
 
       {open ? (
-        <div className="panel">
+        <div className="panel" style={{ marginBottom: 12 }}>
           <div className="panel-head">
             <h2>New automation</h2>
-            <span className="muted small">{timezone}</span>
+            <span className="faint tiny">{timezone}</span>
           </div>
-          <div className="template-row">
-            {TEMPLATES.map((template) => (
-              <button key={template.id} type="button" className="template-chip" onClick={() => applyTemplate(template.id)}>
-                {template.name}
-              </button>
-            ))}
+          <div style={{ padding: '0 16px' }}>
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap', padding: '8px 0' }}>
+              <span className="faint tiny">Templates</span>
+              {TEMPLATES.map((template) => (
+                <button key={template.id} type="button" className="prompt-chip" onClick={() => applyTemplate(template.id)}>
+                  {template.name}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="form-grid">
+          <div className="form-grid" style={{ paddingTop: 0 }}>
             <label className="field">
               <span className="field-label">Project</span>
-              <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+              <select className="select" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
                 <option value="">Pick a project</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
@@ -130,56 +148,81 @@ export default function AutomationsPage() {
             </label>
             <label className="field">
               <span className="field-label">Name</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Morning standup" />
+              <input className="input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Morning standup" />
             </label>
             <label className="field field-wide">
               <span className="field-label">Prompt</span>
-              <textarea rows={4} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
+              <textarea className="textarea" rows={4} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
             </label>
             <label className="field">
               <span className="field-label">Schedule (cron)</span>
-              <input value={cron} onChange={(event) => setCron(event.target.value)} spellCheck={false} />
-              <span className="field-hint">Five fields, in {timezone}</span>
+              <input
+                className="input"
+                value={cron}
+                onChange={(event) => setCron(event.target.value)}
+                spellCheck={false}
+                aria-invalid={Boolean(touched && !cronValid)}
+              />
+              <span className={touched && !cronValid ? 'field-error' : 'field-hint'}>Five fields, in {timezone}</span>
             </label>
           </div>
-          <div className="page-actions">
-            <button className="primary-button" onClick={submit} disabled={!ready || busy} type="button">
-              <Icon name="clock" size={15} />
+          <div className="form-actions">
+            <button className="btn btn-primary" onClick={submit} disabled={busy} type="button">
+              <Icon name="clock" size={14} />
               {busy ? 'Creating…' : 'Create automation'}
             </button>
-            <button className="ghost-button" onClick={() => setOpen(false)} type="button">
+            <button className="btn" onClick={() => setOpen(false)} type="button">
               Cancel
             </button>
           </div>
         </div>
       ) : null}
 
-      <div className="card-grid">
-        {automations.map((automation) => (
+      <div className="toolbar">
+        <SearchBox value={query} onChange={setQuery} placeholder="Search automations" />
+        <span className="toolbar-spacer" />
+        <span className="faint tiny">{automations.length} total</span>
+      </div>
+
+      <div className="cards">
+        {visible.map((automation) => (
           <article className="card" key={automation.id}>
             <div className="card-head">
-              <div>
+              <div className="stack" style={{ gap: 2 }}>
                 <h3>{automation.name}</h3>
                 <div className="card-meta">
-                  <span className="kind kind-automation">automation</span>
                   {automation.triggers.map((trigger, index) => (
-                    <span className="muted small" key={index}>
+                    <span className="chip chip-mono" key={index}>
                       {triggerLabel(trigger)}
                     </span>
                   ))}
                 </div>
               </div>
+              <span className="chip chip-good">
+                <span className="dot dot-good" />
+                enabled
+              </span>
             </div>
             <p className="card-body">{automation.description ?? automation.prompt.slice(0, 160)}</p>
           </article>
         ))}
-        {!automations.length ? (
-          <div className="list-note">
-            <p>No automations yet.</p>
-            <p className="muted small">Start from a template above.</p>
-          </div>
-        ) : null}
       </div>
-    </section>
+
+      {!visible.length ? (
+        <div className="list">
+          <EmptyState
+            title="No automations yet"
+            body="Start from a template and a scheduled build appears on its cron."
+            icon="clock"
+            action={
+              <button className="btn btn-primary" type="button" onClick={() => setOpen(true)}>
+                <Icon name="plus" size={14} />
+                New automation
+              </button>
+            }
+          />
+        </div>
+      ) : null}
+    </Page>
   )
 }

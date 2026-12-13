@@ -1,32 +1,58 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/lib/store'
-import type { Delivery } from '@/lib/types'
-import { money } from '@/lib/format'
+import type { Delivery, MachineSize } from '@/lib/types'
 import { api } from '@/lib/api'
-import { CapyFaceImg } from './Brand'
-import { MascotCompanion } from './MascotCompanion'
+import { outbox, type OutboxItem } from '@/lib/queue'
+import { money } from '@/lib/format'
 import { Icon } from './Icon'
 
-const MODES: Array<{ id: Delivery; icon: string; label: string; hint: string }> = [
-  { id: 'interrupt', icon: 'bolt', label: 'Interrupt', hint: 'Cut the running step and take this message now' },
+const MODES: Array<{ id: Delivery; icon: 'bolt' | 'arrow' | 'clock'; label: string; hint: string }> = [
+  { id: 'interrupt', icon: 'bolt', label: 'Interrupt', hint: 'Stop the running step and take this message now' },
   { id: 'steer', icon: 'arrow', label: 'Steer', hint: 'Land at the agent’s next step without cancelling work' },
   { id: 'queue', icon: 'clock', label: 'Queue', hint: 'Wait until the current work finishes' },
 ]
 
-const SUGGESTIONS = [
-  { label: 'Explain the last change', text: 'Explain the last change you made and why, in five sentences.' },
-  { label: 'Fix the failing check', text: 'Find the failing check, fix the cause, and prove it with the command output.' },
-  { label: 'Tighten the tests', text: 'Add tests around what you just shipped, including the edge cases you skipped.' },
-  { label: 'Ship it', text: 'Open the pull request, watch CI, and report the final state with the link.' },
+const MACHINES: Array<{ id: MachineSize; label: string; hint: string }> = [
+  { id: 'small', label: 'Small', hint: '1 CPU · 4 GB' },
+  { id: 'medium', label: 'Medium', hint: '2 CPU · 8 GB' },
+  { id: 'large', label: 'Large', hint: '4 CPU · 16 GB' },
+  { id: 'ultra', label: 'Ultra', hint: '8 CPU · 32 GB' },
 ]
 
-export function Composer() {
+const COMMANDS = [
+  { id: 'attach', label: 'Attach files' },
+  { id: 'stop', label: 'Stop the run' },
+  { id: 'clear', label: 'Clear the composer' },
+]
+
+interface SpeechRecognitionLike {
+  start: () => void
+  stop: () => void
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onend: (() => void) | null
+}
+
+export function ChatBar({
+  onSubmit,
+  busy: externalBusy = false,
+  placeholder = 'Message Capy Build',
+  showDelivery = true,
+}: {
+  onSubmit?: (text: string, options: { modelId: string | null; files: Array<{ fileId: string; name: string }> }) => Promise<void> | void
+  busy?: boolean
+  placeholder?: string
+  showDelivery?: boolean
+}) {
   const send = useApp((state) => state.send)
   const sending = useApp((state) => state.sending)
   const models = useApp((state) => state.models)
   const interrupt = useApp((state) => state.interrupt)
+  const settings = useApp((state) => state.settings)
+  const updateSettings = useApp((state) => state.updateSettings)
+  const balance = useApp((state) => state.balance)
+  const toast = useApp((state) => state.toast)
   const running = useApp((state) => {
     const id = state.activeThreadId
     return id ? Boolean(state.feeds[id]?.running) : false
@@ -34,61 +60,77 @@ export function Composer() {
   const threadModel = useApp(
     (state) => state.threads.find((thread) => thread.id === state.activeThreadId)?.lastModelId ?? null,
   )
-  const balance = useApp((state) => state.balance)
-  const toast = useApp((state) => state.toast)
-  const registry = useApp((state) => state.registry)
+  const threadCost = useApp((state) => {
+    const thread = state.threads.find((item) => item.id === state.activeThreadId)
+    return thread?.usage?.totalCredits ?? 0
+  })
 
   const [text, setText] = useState('')
   const [delivery, setDelivery] = useState<Delivery>('interrupt')
   const [modelId, setModelId] = useState('')
-  const [menu, setMenu] = useState<'model' | 'tools' | null>(null)
+  const [menu, setMenu] = useState<'model' | 'device' | 'mode' | 'usage' | null>(null)
   const [files, setFiles] = useState<Array<{ fileId: string; name: string }>>([])
   const [uploading, setUploading] = useState(false)
-  const picker = useRef<HTMLInputElement>(null)
-  const slash = text.startsWith('/')
-  const slashQuery = slash ? text.slice(1).trim().toLowerCase() : ''
+  const [queued, setQueued] = useState<OutboxItem[]>([])
+  const [listening, setListening] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
+  const recognition = useRef<SpeechRecognitionLike | null>(null)
 
   useEffect(() => {
-    const onInsert = (event: Event) => {
+    setQueued(outbox.list())
+    return outbox.autoFlush((items) => setQueued([...items]))
+  }, [])
+
+  useEffect(() => {
+    const focus = () => area.current?.focus()
+    const insert = (event: Event) => {
       const detail = (event as CustomEvent<string>).detail
       setText((current) => (current ? `${current}\n${detail}` : detail))
       area.current?.focus()
     }
-    window.addEventListener('capy:insert-prompt', onInsert)
-    return () => window.removeEventListener('capy:insert-prompt', onInsert)
+    window.addEventListener('capy:focus-composer', focus)
+    window.addEventListener('capy:insert-prompt', insert)
+    return () => {
+      window.removeEventListener('capy:focus-composer', focus)
+      window.removeEventListener('capy:insert-prompt', insert)
+    }
   }, [])
 
   useEffect(() => {
     const node = area.current
     if (!node) return
     node.style.height = 'auto'
-    node.style.height = `${Math.min(node.scrollHeight, 220)}px`
+    node.style.height = `${Math.min(node.scrollHeight, 190)}px`
   }, [text])
 
   useEffect(() => {
     if (!menu) return undefined
-    const onClick = (event: MouseEvent) => {
+    const onDown = (event: MouseEvent) => {
       if (!wrap.current?.contains(event.target as Node)) setMenu(null)
     }
-    window.addEventListener('mousedown', onClick)
-    return () => window.removeEventListener('mousedown', onClick)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(null)
+    }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
   }, [menu])
 
-  const prompts = useMemo(
-    () => registry.filter((addon) => addon.kind === 'playbook' || addon.kind === 'ui').slice(0, 4),
-    [registry],
-  )
-
-  const estimate = Math.max(1, Math.round(text.trim().length / 4))
-
-  const submit = () => {
+  const submit = async () => {
     const body = text.trim()
-    if ((!body && !files.length) || sending) return
+    if ((!body && !files.length) || sending || externalBusy) return
     const attached = files
     setText('')
     setFiles([])
+    if (onSubmit) {
+      await onSubmit(body, { modelId: modelId || null, files: attached })
+      return
+    }
     void send(body, delivery, modelId || null, attached.length ? attached : undefined)
   }
 
@@ -104,231 +146,348 @@ export function Composer() {
     setUploading(false)
   }
 
-  const COMMANDS = [
-    { id: 'attach', label: 'Attach files', hint: 'upload', run: () => picker.current?.click() },
-    { id: 'stop', label: 'Stop this run', hint: 'interrupt', run: () => void interrupt() },
-    { id: 'clear', label: 'Clear the composer', hint: 'reset', run: () => setText('') },
-    { id: 'new', label: 'Start a new build', hint: 'navigate', run: () => { window.location.href = '/new' } },
-    { id: 'armor', label: 'Open token armor', hint: 'navigate', run: () => { window.location.href = '/armor' } },
-    { id: 'issues', label: 'Open issues', hint: 'navigate', run: () => { window.location.href = '/issues' } },
-  ].filter((command) => !slashQuery || command.label.toLowerCase().includes(slashQuery));
+  const toggleMic = () => {
+    const Ctor =
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition
+    if (!Ctor) {
+      toast('info', 'Voice input unavailable', 'This browser does not expose speech recognition.')
+      return
+    }
+    if (listening) {
+      recognition.current?.stop()
+      setListening(false)
+      return
+    }
+    const instance = new Ctor()
+    recognition.current = instance
+    instance.onresult = (event) => {
+      const transcript = Array.from({ length: event.results.length }, (_, index) => event.results[index][0].transcript).join(' ')
+      setText((current) => (current ? `${current} ${transcript}` : transcript))
+    }
+    instance.onend = () => setListening(false)
+    instance.start()
+    setListening(true)
+  }
 
-
+  const slash = text.startsWith('/')
+  const slashQuery = slash ? text.slice(1).trim().toLowerCase() : ''
+  const commands = COMMANDS.filter((command) => !slashQuery || command.label.toLowerCase().includes(slashQuery))
   const modelLabel = models.find((model) => model.id === (modelId || threadModel))?.name ?? 'Auto'
+  const mode = MODES.find((entry) => entry.id === delivery) ?? MODES[0]
+  const machine = MACHINES.find((entry) => entry.id === settings.defaultMachineSize) ?? MACHINES[1]
+  const remaining = balance && !balance.unlimited && balance.remainingDollars !== null ? balance.remainingDollars : null
+  const cost = threadCost / 1000
 
   return (
-    <div className="composer" ref={wrap}>
-      {text.trim().length === 0 ? (
-        <div className="suggestions">
-          {SUGGESTIONS.map((suggestion) => (
-            <button
-              key={suggestion.label}
-              type="button"
-              className="suggestion"
-              onClick={() => {
-                setText(suggestion.text)
-                area.current?.focus()
-              }}
-            >
-              {suggestion.label}
-            </button>
-          ))}
+    <div className="composer-dock">
+      {queued.length ? (
+        <div className="outbox" role="status">
+          <Icon name="clock" size={13} />
+          <span className="grow">
+            {queued.length} message{queued.length === 1 ? '' : 's'} queued offline
+          </span>
+          <button
+            className="code-copy"
+            type="button"
+            onClick={async () => {
+              const result = await outbox.flush()
+              if (result.sent) toast('good', 'Outbox drained', `${result.sent} sent.`)
+            }}
+          >
+            Retry now
+          </button>
         </div>
       ) : null}
 
-      <div className={`composer-box${running ? ' composer-running' : ''}`}>
-        <div className="composer-input">
+      <div className="composer" ref={wrap}>
+        <div className="chat-field">
+          <button
+            className="chat-plus"
+            type="button"
+            title="Attach files"
+            aria-label="Attach files"
+            onClick={() => picker.current?.click()}
+            disabled={uploading}
+          >
+            <Icon name={uploading ? 'refresh' : 'plus'} size={16} className={uploading ? 'pulse' : undefined} />
+          </button>
           <textarea
             ref={area}
+            data-composer
             value={text}
             rows={1}
             spellCheck={false}
-            placeholder="Message the capybara — / for commands, Enter to send"
+            aria-label={placeholder}
+            placeholder={placeholder}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
-                submit()
-              }
-              if (event.key === 'Tab' && !text) {
-                event.preventDefault()
-                setText('/')
+                void submit()
               }
             }}
           />
+          <button
+            className="chat-mic"
+            type="button"
+            aria-pressed={listening}
+            title={listening ? 'Stop dictation' : 'Dictate'}
+            aria-label="Dictate"
+            onClick={toggleMic}
+          >
+            <Icon name={listening ? 'stop' : 'circle-dot'} size={15} />
+          </button>
         </div>
 
-        <div className="composer-toolbar">
-          <div className="toolbar-left">
-            <input
-              ref={picker}
-              type="file"
-              multiple
-              hidden
-              onChange={(event) => {
-                void upload(event.target.files)
-                event.target.value = ''
-              }}
-            />
-            <button
-              className="tool"
-              type="button"
-              title="Attach files"
-              onClick={() => picker.current?.click()}
-              disabled={uploading}
-            >
-              <Icon name={uploading ? 'refresh' : 'paperclip'} size={16} className={uploading ? 'pulse' : undefined} />
-            </button>
+        <input
+          ref={picker}
+          data-file-input
+          type="file"
+          multiple
+          hidden
+          onChange={(event) => {
+            void upload(event.target.files)
+            event.target.value = ''
+          }}
+        />
 
-            <button
-              className={`tool tool-wide${menu === 'model' ? ' tool-on' : ''}`}
-              type="button"
-              onClick={() => setMenu(menu === 'model' ? null : 'model')}
-              title="Model for this message"
-            >
-              <Icon name="spark" size={15} />
-              <span>{modelLabel}</span>
-              <Icon name="chevron" size={12} className="tool-caret" />
-            </button>
-
-            <button
-              className={`tool tool-wide${menu === 'tools' ? ' tool-on' : ''}`}
-              type="button"
-              onClick={() => setMenu(menu === 'tools' ? null : 'tools')}
-              title="Prompts from your add-ons"
-            >
-              <Icon name="layers" size={15} />
-              <span>Tools</span>
-            </button>
-
-            <div className="tool-split">
-              {MODES.map((mode) => (
+        {files.length ? (
+          <div className="row" style={{ flexWrap: 'wrap', gap: 4, padding: '0 10px 6px' }}>
+            {files.map((file) => (
+              <span className="chip" key={file.fileId}>
+                <Icon name="paperclip" size={11} />
+                {file.name}
                 <button
-                  key={mode.id}
-                  className={`tool${delivery === mode.id ? ' tool-on' : ''}`}
-                  type="button"
-                  title={mode.hint}
-                  onClick={() => setDelivery(mode.id)}
+                  className="code-copy"
+                  style={{ padding: 0, marginLeft: 2 }}
+                  aria-label={`Remove ${file.name}`}
+                  onClick={() => setFiles((current) => current.filter((entry) => entry.fileId !== file.fileId))}
                 >
-                  <Icon name={mode.icon} size={15} />
+                  <Icon name="x" size={10} />
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="toolbar-right">
-            {text.trim() ? (
-              <span className="token-estimate" title="Rough token estimate for this message">
-                ~{estimate} tok
               </span>
-            ) : null}
-            {running ? (
-              <button className="stop-button" type="button" onClick={() => void interrupt()} title="Stop this run">
-                <Icon name="stop" size={14} />
-                Stop
-              </button>
-            ) : (
-              <button
-                className="send-button"
-                type="button"
-                onClick={submit}
-                disabled={!text.trim() || sending}
-                title="Send (Enter)"
-              >
-                <Icon name="send" size={16} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {slash && COMMANDS.length ? (
-          <div className="tool-menu">
-            <div className="tool-menu-head">Commands</div>
-            {COMMANDS.map((command) => (
-              <button
-                key={command.id}
-                type="button"
-                className="tool-menu-item"
-                onClick={() => {
-                  setText('')
-                  command.run()
-                }}
-              >
-                <span>/{command.id}</span>
-                <span className="muted small">{command.label}</span>
-              </button>
             ))}
           </div>
         ) : null}
 
+        <div className="chat-row">
+          <button
+            className="pill-btn"
+            type="button"
+            aria-pressed={menu === 'model'}
+            onClick={() => setMenu(menu === 'model' ? null : 'model')}
+            title="Model and reasoning for this message"
+          >
+            <Icon name="spark" size={12} />
+            <span className="truncate">{modelLabel}</span>
+            <Icon name="chevron-down" size={9} />
+          </button>
+
+          <button
+            className="pill-btn"
+            type="button"
+            aria-pressed={menu === 'device'}
+            onClick={() => setMenu(menu === 'device' ? null : 'device')}
+            title="Machine for new builds"
+          >
+            <Icon name="cpu" size={12} />
+            <span className="truncate">Cloud · {machine.label}</span>
+            <Icon name="chevron-down" size={9} />
+          </button>
+
+          {showDelivery ? (
+            <button
+              className="pill-btn"
+              type="button"
+              aria-pressed={menu === 'mode'}
+              onClick={() => setMenu(menu === 'mode' ? null : 'mode')}
+              title={mode.hint}
+            >
+              <Icon name={mode.icon} size={12} />
+              <span>{mode.label}</span>
+            </button>
+          ) : null}
+
+          <button
+            className="pill-btn"
+            type="button"
+            aria-pressed={menu === 'usage'}
+            onClick={() => setMenu(menu === 'usage' ? null : 'usage')}
+            title="Token and credit usage"
+          >
+            <Icon name="gauge" size={12} />
+            <span className="num">{cost > 0 ? `${money(cost)} spent` : remaining !== null ? `${money(remaining)} left` : 'unlimited'}</span>
+          </button>
+
+          <span className="grow" />
+
+          {running ? (
+            <button className="pill-btn" type="button" onClick={() => void interrupt()} title="Stop the run">
+              <Icon name="stop" size={11} />
+              Stop
+            </button>
+          ) : null}
+          <button
+            className="send-btn"
+            type="button"
+            onClick={() => void submit()}
+            disabled={(!text.trim() && !files.length) || sending || externalBusy}
+            title="Send (Enter)"
+            aria-label="Send"
+          >
+            <Icon name={sending || externalBusy ? 'refresh' : 'send'} size={15} className={sending || externalBusy ? 'pulse' : undefined} />
+          </button>
+        </div>
+
         {menu === 'model' ? (
-          <div className="tool-menu">
+          <div className="popup">
+            <div className="menu-label">Model</div>
             <button
               type="button"
-              className={`tool-menu-item${!modelId ? ' tool-menu-on' : ''}`}
+              className="popup-item"
+              data-on={!modelId}
               onClick={() => {
                 setModelId('')
                 setMenu(null)
               }}
             >
               <span>Auto{threadModel ? ` · ${threadModel}` : ''}</span>
-              <span className="muted small">thread default</span>
+              <span className="pi-hint">thread default</span>
             </button>
             {models.map((model) => (
               <button
                 key={model.id}
                 type="button"
-                className={`tool-menu-item${modelId === model.id ? ' tool-menu-on' : ''}`}
+                className="popup-item"
+                data-on={modelId === model.id}
                 onClick={() => {
                   setModelId(model.id)
                   setMenu(null)
                 }}
               >
                 <span>{model.name}</span>
-                <span className="muted small">{model.billing}</span>
+                <span className="pi-hint">
+                  {model.reasoningModes?.length ? model.reasoningModes.join(' / ') : model.billing}
+                </span>
               </button>
             ))}
           </div>
         ) : null}
 
-        {menu === 'tools' ? (
-          <div className="tool-menu">
-            {prompts.length ? (
-              prompts.map((addon) => (
-                <button
-                  key={addon.name}
-                  type="button"
-                  className="tool-menu-item"
-                  onClick={() => {
-                    window.dispatchEvent(
-                      new CustomEvent('capy:insert-prompt', {
-                        detail: `${addon.name}: ${addon.description}`,
-                      }),
-                    )
-                    setMenu(null)
-                  }}
-                >
-                  <span>{addon.name}</span>
-                  <span className="muted small">{addon.kind}</span>
-                </button>
-              ))
-            ) : (
-              <div className="tool-menu-empty">
-                <CapyFaceImg face="detective" size={30} />
-                <span>No playbooks installed yet.</span>
-              </div>
-            )}
+        {menu === 'device' ? (
+          <div className="popup">
+            <div className="menu-label">Machine for new builds</div>
+            {MACHINES.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className="popup-item"
+                data-on={settings.defaultMachineSize === entry.id}
+                onClick={() => {
+                  updateSettings({ defaultMachineSize: entry.id })
+                  setMenu(null)
+                }}
+              >
+                <Icon name="cpu" size={13} />
+                <span>{entry.label}</span>
+                <span className="pi-hint">{entry.hint}</span>
+              </button>
+            ))}
+            <div className="menu-sep" />
+            <button
+              className="popup-item"
+              type="button"
+              onClick={() => {
+                setMenu(null)
+                window.location.assign('/docks')
+              }}
+            >
+              <Icon name="server" size={13} />
+              <span>Pair this device…</span>
+            </button>
+          </div>
+        ) : null}
+
+        {menu === 'mode' ? (
+          <div className="popup">
+            <div className="menu-label">Delivery</div>
+            {MODES.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className="popup-item"
+                data-on={delivery === entry.id}
+                onClick={() => {
+                  setDelivery(entry.id)
+                  setMenu(null)
+                }}
+              >
+                <Icon name={entry.icon} size={13} />
+                <span>{entry.label}</span>
+                <span className="pi-hint">{entry.hint}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {menu === 'usage' ? (
+          <div className="popup" style={{ minWidth: 260 }}>
+            <div className="menu-label">Usage</div>
+            <div className="info-row">
+              <span className="faint tiny">This build</span>
+              <span className="mono">{money(cost)}</span>
+            </div>
+            <div className="info-row">
+              <span className="faint tiny">Credit left</span>
+              <span className="mono">{remaining !== null ? money(remaining) : 'unlimited'}</span>
+            </div>
+            <div className="info-row">
+              <span className="faint tiny">Remaining credit</span>
+              <span className="mono">{remaining !== null ? money(remaining) : 'unlimited'}</span>
+            </div>
+            <button
+              className="menu-item"
+              type="button"
+              onClick={() => {
+                setMenu(null)
+                window.location.assign('/armor')
+              }}
+            >
+              <Icon name="gauge" size={13} />
+              Open usage
+            </button>
+          </div>
+        ) : null}
+
+        {slash ? (
+          <div className="popup">
+            <div className="menu-label">Commands</div>
+            {commands.map((command) => (
+              <button
+                key={command.id}
+                type="button"
+                className="popup-item"
+                onClick={() => {
+                  setText('')
+                  if (command.id === 'attach') picker.current?.click()
+                  if (command.id === 'stop') void interrupt()
+                }}
+              >
+                <span className="mono">/{command.id}</span>
+                <span className="pi-hint">{command.label}</span>
+              </button>
+            ))}
+            {!commands.length ? <div className="inline-empty">No command matches.</div> : null}
           </div>
         ) : null}
       </div>
 
-      <div className="composer-foot">
-        <MascotCompanion />
-        <span className="muted small">
-          {balance && !balance.unlimited && balance.remainingDollars !== null
-            ? `${money(balance.remainingDollars)} credit left · ${delivery}`
-            : `Enter to send · ${delivery}`}
+      <div className="composer-hint">
+        <span>
+          <kbd>↵</kbd> send · <kbd>⇧↵</kbd> newline
         </span>
+        <span className="grow" />
+        <span>{showDelivery ? delivery : 'new conversation'}</span>
       </div>
     </div>
   )

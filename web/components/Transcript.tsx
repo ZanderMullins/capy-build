@@ -1,186 +1,262 @@
-import { useEffect, useRef, useState } from 'react'
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Message } from '@/lib/types'
 import type { ThreadFeed } from '@/lib/feed'
 import { clockTime } from '@/lib/format'
 import { Markdown } from './Markdown'
 import { Icon } from './Icon'
-import { CapyFaceImg } from './Brand'
 import { useApp } from '@/lib/store'
+
+function ToolRow({ name, text, live = false }: { name: string; text: string; live?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const summary = text.split('\n').find((line) => line.trim()) ?? ''
+  const lines = text.split('\n').length
+
+  return (
+    <div className="tool-row" data-open={open}>
+      <button
+        type="button"
+        className="tool-head"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Icon name="chev" size={11} className="tool-chev" />
+        <Icon name={live ? 'bolt' : 'terminal'} size={12} />
+        <span className="tool-name">{name || 'tool'}</span>
+        <span className="tool-summary">{summary}</span>
+        {live ? <span className="dot dot-live dot-pulse" /> : null}
+        <span className="faint tiny nowrap">{lines > 1 ? `${lines} lines` : ''}</span>
+      </button>
+      {open ? (
+        <>
+          <div className="tool-detail">{text || '(no output)'}</div>
+          <div className="code-head" style={{ borderTop: '1px solid var(--line)', borderBottom: 0 }}>
+            <button
+              type="button"
+              className="code-copy"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(text)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1400)
+              }}
+            >
+              <Icon name={copied ? 'check' : 'copy'} size={11} />
+              {copied ? 'Copied' : 'Copy output'}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}
 
 function MessageRow({ message }: { message: Message }) {
   const editMessage = useApp((state) => state.editMessage)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(message.text)
+  const [copied, setCopied] = useState(false)
+
   if (message.source === 'tool') {
-    return (
-      <div className="row row-tool">
-        <span className="tool-dot" />
-        <span className="tool-name">{message.tool ?? 'tool'}</span>
-        <span className="tool-text">{message.text}</span>
-        <span className="row-time">{clockTime(message.createdAt)}</span>
-      </div>
-    )
+    return <ToolRow name={message.tool ?? 'tool'} text={message.text} />
   }
+
   if (message.source === 'user') {
     return (
-      <div className="row row-user">
-        <div className="row-meta">
-          <span className="row-who">{message.authorName || 'you'}</span>
-          <span className="row-time">{clockTime(message.createdAt)}</span>
-          <button
-            className="icon-button row-edit"
-            type="button"
-            title="Revise this message"
-            onClick={() => {
-              setDraft(message.text)
-              setEditing((value) => !value)
-            }}
-          >
-            <Icon name="pencil" size={13} />
-          </button>
+      <div className="msg msg-user" data-message={message.id}>
+        <div className="msg-meta">
+          <span className="msg-who">You</span>
+          <span>{clockTime(message.createdAt)}</span>
+          {message.pending ? (
+            <span className="chip chip-warn" style={{ height: 18 }}>
+              queued
+            </span>
+          ) : null}
+          <span className="msg-tools">
+            <button
+              className="btn-icon"
+              type="button"
+              title="Copy"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(message.text)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1400)
+              }}
+            >
+              <Icon name={copied ? 'check' : 'copy'} size={13} />
+            </button>
+            <button
+              className="btn-icon"
+              type="button"
+              title="Edit and resend"
+              onClick={() => {
+                setDraft(message.text)
+                setEditing(true)
+              }}
+            >
+              <Icon name="pencil" size={13} />
+            </button>
+          </span>
         </div>
         {editing ? (
-          <div className="bubble bubble-user edit-box">
+          <div className="stack" style={{ gap: 6 }}>
             <textarea
-              value={draft}
+              className="textarea"
               rows={3}
+              value={draft}
+              autoFocus
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setEditing(false)
                 if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                   setEditing(false)
-                  void editMessage(message.id, draft)
+                  if (draft.trim()) void editMessage(message.id, draft)
                 }
               }}
             />
-            <div className="edit-actions">
-              <button className="ghost-button" type="button" onClick={() => setEditing(false)}>
+            <div className="row" style={{ gap: 6 }}>
+              <button className="btn btn-sm" type="button" onClick={() => setEditing(false)}>
                 Cancel
               </button>
               <button
-                className="primary-button"
+                className="btn btn-sm btn-primary"
                 type="button"
+                disabled={!draft.trim()}
                 onClick={() => {
                   setEditing(false)
-                  void editMessage(message.id, draft)
+                  if (draft.trim()) void editMessage(message.id, draft)
                 }}
               >
-                Revise
+                Resend from here
               </button>
             </div>
           </div>
         ) : (
-          <div className="bubble bubble-user">{message.text}</div>
+          <div className="msg-bubble">{message.text}</div>
         )}
       </div>
     )
   }
+
   return (
-    <div className="row row-assistant">
-      <div className="row-meta">
-        <span className="row-who-row">
-          <span className="capy-avatar">
-            <CapyFaceImg size={20} />
-          </span>
-          <span className="row-who">Capy</span>
+    <div className="msg msg-assistant" data-message={message.id}>
+      <div className="msg-meta">
+        <span className="msg-who">Capy</span>
+        {message.model ? <span className="chip chip-mono">{message.model}</span> : null}
+        <span>{clockTime(message.createdAt)}</span>
+        <span className="msg-tools">
+          <button
+            className="btn-icon"
+            type="button"
+            title="Copy message"
+            onClick={async () => {
+              await navigator.clipboard?.writeText(message.text)
+              setCopied(true)
+              setTimeout(() => setCopied(false), 1400)
+            }}
+          >
+            <Icon name={copied ? 'check' : 'copy'} size={13} />
+          </button>
         </span>
-        <button
-          className="icon-button copy-button"
-          type="button"
-          title="Copy message"
-          onClick={() => void navigator.clipboard?.writeText(message.text)}
-        >
-          <Icon name="clipboard" size={13} />
-        </button>
-        {message.model ? <span className="row-model">{message.model}</span> : null}
-        <span className="row-time">{clockTime(message.createdAt)}</span>
       </div>
       <Markdown text={message.text} />
     </div>
   )
 }
 
-export function Transcript({ feed, onLoadOlder }: { feed: ThreadFeed; onLoadOlder?: () => void }) {
+export function Transcript({ feed }: { feed: ThreadFeed }) {
   const scroller = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
   const [atBottom, setAtBottom] = useState(true)
 
-  useEffect(() => {
-    const node = scroller.current
-    if (!node) return
-    const onScroll = () => {
-      pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 120
-      setAtBottom(pinned.current)
-    }
-    node.addEventListener('scroll', onScroll, { passive: true })
-    return () => node.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useEffect(() => {
-    const node = scroller.current
-    if (node && pinned.current) node.scrollTop = node.scrollHeight
-  }, [feed.items.length, feed.live])
-
-  const jump = () => {
+  const jump = useCallback(() => {
     const node = scroller.current
     if (!node) return
     node.scrollTop = node.scrollHeight
     pinned.current = true
     setAtBottom(true)
-  }
+  }, [])
+
+  useEffect(() => {
+    const node = scroller.current
+    if (!node) return undefined
+    const onScroll = () => {
+      const near = node.scrollHeight - node.scrollTop - node.clientHeight < 120
+      pinned.current = near
+      setAtBottom(near)
+    }
+    node.addEventListener('scroll', onScroll, { passive: true })
+    return () => node.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const streamLength = feed.live.reduce((sum, entry) => sum + entry.text.length, 0)
+
+  useEffect(() => {
+    const node = scroller.current
+    if (node && pinned.current) node.scrollTop = node.scrollHeight
+  }, [feed.items.length, feed.live.length, streamLength])
+
+  const empty = !feed.loading && feed.items.length === 0 && feed.live.length === 0
 
   return (
     <div className="transcript-wrap">
-      <div className="transcript" ref={scroller}>
-      {feed.loading ? <div className="transcript-empty">Loading transcript…</div> : null}
+      <div className="transcript" ref={scroller} tabIndex={0} aria-label="Transcript">
+        <div className="tx-inner">
+          {feed.loading ? (
+            <div className="sk-block">
+              <span className="sk" style={{ width: 88, height: 8 }} />
+              <span className="sk" style={{ width: '72%' }} />
+              <span className="sk" style={{ width: '54%' }} />
+            </div>
+          ) : null}
 
-      {!feed.loading && feed.items.length === 0 && feed.live.length === 0 ? (
-        <div className="transcript-empty">
-          <p>No messages yet.</p>
-          <p className="muted">Send a message below to wake the agent.</p>
-        </div>
-      ) : null}
+          {empty ? (
+            <div className="inline-empty">No messages yet. Say what you want built.</div>
+          ) : null}
 
-      {feed.items.map((message) => (
-        <MessageRow key={message.id} message={message} />
-      ))}
+          {feed.items.map((message) => (
+            <MessageRow key={message.id} message={message} />
+          ))}
 
-      {feed.live.map((entry) =>
-        entry.kind === 'tool' ? (
-          <div className="row row-tool row-live" key={entry.callId}>
-            <span className="tool-dot pulse" />
-            <span className="tool-name">{entry.name ?? 'tool'}</span>
-            <span className="tool-text">{entry.text}</span>
-          </div>
-        ) : (
-          <div className="row row-assistant row-live" key={entry.callId}>
-            <div className="row-meta">
-              <span className="row-who-row">
-                <span className="capy-avatar">
-                  <CapyFaceImg face="glasses" size={20} />
-                </span>
-                <span className="row-who">Capy</span>
-              </span>
-              <span className="capy-typing">
-                writing<i />
-                <i />
-                <i />
+          {feed.live.map((entry) =>
+            entry.kind === 'tool' ? (
+              <ToolRow key={entry.callId} name={entry.name ?? 'tool'} text={entry.text} live />
+            ) : (
+              <div className="msg msg-assistant" key={entry.callId}>
+                <div className="msg-meta">
+                  <span className="msg-who">Capy</span>
+                  <span className="status status-working" style={{ fontSize: 'var(--fs-2xs)' }}>
+                    <span className="dot" /> writing
+                  </span>
+                </div>
+                <Markdown text={entry.text} />
+                <span className="caret" aria-hidden="true" />
+              </div>
+            ),
+          )}
+
+          {feed.error ? (
+            <div className="banner banner-bad" style={{ margin: 0 }}>
+              <Icon name="bolt" size={14} />
+              <span>
+                <strong>Stream stopped.</strong> {feed.error}
               </span>
             </div>
-            <Markdown text={entry.text} />
-          </div>
-        ),
-      )}
+          ) : null}
 
-      {feed.error ? (
-        <div className="transcript-error">
-          <strong>Stream stopped.</strong> {feed.error}
+          {!feed.running && feed.items.length > 0 ? (
+            <div className="transcript-end">
+              <span className="dot dot-good" />
+              Turn finished · {feed.items.length} messages
+            </div>
+          ) : null}
         </div>
-      ) : null}
       </div>
       {!atBottom ? (
-        <button className="jump-button" type="button" onClick={jump} title="Jump to the newest message">
-          <Icon name="arrow" size={15} style={{ transform: 'rotate(90deg)' }} />
+        <button className="jump-latest" type="button" onClick={jump}>
+          <Icon name="arrow-down" size={12} />
+          Jump to latest
         </button>
       ) : null}
     </div>

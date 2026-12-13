@@ -4,14 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
 import { useApp } from '@/lib/store'
-import { Composer } from './Composer'
-import { CapyArt, CapyFaceImg } from './Brand'
-import { MessagesSkeleton } from './Skeleton'
+import { ChatBar } from './Composer'
 import { Icon } from './Icon'
+import { MessagesSkeleton } from './Skeleton'
 import { Inspector } from './Inspector'
 import { StatusPill } from './StatusPill'
 import { Transcript } from './Transcript'
-import { ThreadMenu } from './ThreadMenu'
+import { Menu } from './ui'
 
 export function ThreadView({ threadId }: { threadId: string }) {
   const openThread = useApp((state) => state.openThread)
@@ -20,6 +19,9 @@ export function ThreadView({ threadId }: { threadId: string }) {
   const interrupt = useApp((state) => state.interrupt)
   const stopThread = useApp((state) => state.stopThread)
   const renameThread = useApp((state) => state.renameThread)
+  const unarchiveThread = useApp((state) => state.unarchiveThread)
+  const markUnread = useApp((state) => state.markUnread)
+  const togglePin = useApp((state) => state.togglePin)
   const inspectorOpen = useApp((state) => state.inspectorOpen)
   const toggleInspector = useApp((state) => state.toggleInspector)
   const threshold = useApp((state) => state.settings.costAlertThreshold)
@@ -50,13 +52,19 @@ export function ThreadView({ threadId }: { threadId: string }) {
 
   if (!feed) {
     return (
-      <div className="empty-state">
-        <div className="empty-mark">
-          <CapyFaceImg size={72} />
+      <section className="thread">
+        <header className="thread-head">
+          <span className="sk" style={{ width: 220, height: 14 }} />
+        </header>
+        <div className="thread-body">
+          <div className="thread-col">
+            <div className="transcript">
+              <MessagesSkeleton />
+            </div>
+            <ChatBar />
+          </div>
         </div>
-        <p className="muted">Opening thread…</p>
-        <MessagesSkeleton />
-      </div>
+      </section>
     )
   }
 
@@ -71,107 +79,176 @@ export function ThreadView({ threadId }: { threadId: string }) {
   }
 
   return (
-    <section className="detail">
-      <header className="detail-head">
-        <div className="detail-title">
-          {editing ? (
-            <input
-              className="title-input"
-              value={draft}
-              autoFocus
-              onChange={(event) => setDraft(event.target.value)}
-              onBlur={commitRename}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') commitRename()
-                if (event.key === 'Escape') setEditing(false)
-              }}
-            />
-          ) : (
-            <h1
-              onDoubleClick={() => {
-                setDraft(thread?.title ?? '')
-                setEditing(true)
-              }}
-              title="Double-click to rename"
-            >
-              {thread?.title ?? 'Untitled build'}
-            </h1>
-          )}
-          <div className="detail-sub">
-            {thread ? <StatusPill status={thread.status} /> : null}
-            {feed.connection === 'open' ? (
-              <span className="chip chip-live">
-                <span className="pill-dot pulse" />
-                live
-              </span>
-            ) : (
-              <span className="chip">{feed.connection}</span>
-            )}
-            {elapsed ? (
-              <span className="chip chip-live">
-                <Icon name="clock" size={11} />
-                {elapsed}
-              </span>
-            ) : null}
-            <span className="chip">{thread?.lastModelId ?? 'default model'}</span>
-            <span className={`chip${overThreshold ? ' chip-warn' : ''}`}>{money(cost)}</span>
-            <span className="muted small">updated {relativeTime(thread?.lastActivityAt ?? thread?.updatedAt)}</span>
-          </div>
-        </div>
-        <div className="detail-actions">
+    <section className="thread">
+      <header className="thread-head">
+        {editing ? (
+          <input
+            className="input thread-title-input"
+            value={draft}
+            autoFocus
+            aria-label="Build title"
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commitRename}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitRename()
+              if (event.key === 'Escape') setEditing(false)
+            }}
+          />
+        ) : (
           <button
-            className={`icon-button${inspectorOpen ? ' icon-on-soft' : ''}`}
-            title="Subagents, files, and info"
-            onClick={() => toggleInspector()}
+            className="thread-title-btn"
             type="button"
+            title="Rename build"
+            onClick={() => {
+              setDraft(thread?.title ?? '')
+              setEditing(true)
+            }}
           >
-            <Icon name="layers" size={16} />
+            <span className="truncate">{thread?.title ?? 'Untitled build'}</span>
+            <Icon name="pencil" size={12} className="faint" />
           </button>
-          <ThreadMenu threadId={threadId} archived={Boolean(thread?.archived)} />
-          <button className="ghost-button" onClick={() => void interrupt()} disabled={!running} type="button">
-            <Icon name="bolt" size={15} />
-            Interrupt
+        )}
+
+        <div className="thread-meta">
+          {thread ? <StatusPill status={thread.status} /> : null}
+          {elapsed ? <span className="chip chip-accent">{elapsed}</span> : null}
+          {thread?.lastModelId ? <span className="chip chip-mono">{thread.lastModelId}</span> : null}
+          <span className={`chip${overThreshold ? ' chip-warn' : ''}`} title="Spend on this build">
+            {money(cost)}
+          </span>
+        </div>
+
+        <div className="thread-actions">
+          <button
+            className="btn-icon"
+            type="button"
+            aria-pressed={inspectorOpen}
+            title="Details panel"
+            onClick={() => toggleInspector()}
+          >
+            <Icon name="sidebar" size={15} />
           </button>
-          <button className="danger-button" onClick={() => void stopThread()} type="button">
-            <Icon name="stop" size={14} />
-            Stop
+          <Menu label="Build actions" icon="dots">
+            {(close) => (
+              <>
+                <button
+                  className="menu-item"
+                  type="button"
+                  onClick={() => {
+                    close()
+                    void togglePin(threadId)
+                  }}
+                >
+                  <Icon name="pin" size={14} />
+                  Pin / unpin
+                </button>
+                <button
+                  className="menu-item"
+                  type="button"
+                  onClick={() => {
+                    close()
+                    void markUnread(threadId)
+                  }}
+                >
+                  <Icon name="bell" size={14} />
+                  Mark unread
+                </button>
+                {thread?.archived ? (
+                  <button
+                    className="menu-item"
+                    type="button"
+                    onClick={() => {
+                      close()
+                      void unarchiveThread(threadId)
+                    }}
+                  >
+                    <Icon name="refresh" size={14} />
+                    Restore build
+                  </button>
+                ) : null}
+                <div className="menu-sep" />
+                <button
+                  className="menu-item"
+                  type="button"
+                  onClick={() => {
+                    close()
+                    void navigator.clipboard?.writeText(threadId)
+                  }}
+                >
+                  <Icon name="copy" size={14} />
+                  Copy build id
+                </button>
+              </>
+            )}
+          </Menu>
+          <button className="btn btn-sm" onClick={() => void interrupt()} disabled={!running} type="button">
+            <Icon name="bolt" size={13} />
+            <span>Interrupt</span>
+          </button>
+          <button className="btn btn-sm btn-danger" onClick={() => void stopThread()} type="button">
+            <Icon name="stop" size={12} />
+            <span>Stop</span>
           </button>
         </div>
       </header>
 
-      <div className="detail-body">
-        <div className="detail-main">
-          {feed.items.length === 0 && !feed.loading ? (
-            <div className="thread-start">
-              <CapyArt />
-              <h2>This thread is waiting for its first message</h2>
-              <p className="muted">
-                It has a machine and a model. Give it a job — or start from one of these.
-              </p>
-              <div className="thread-start-actions">
-                {[
-                  'Read this repository and tell me what it does.',
-                  'Run the test suite and fix whatever fails.',
-                  'What is the smallest useful thing to ship today?',
-                ].map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    className="suggestion"
-                    onClick={() => window.dispatchEvent(new CustomEvent('capy:insert-prompt', { detail: prompt }))}
-                  >
-                    {prompt}
-                  </button>
-                ))}
+      <div className="thread-body">
+        <div className="thread-col">
+          {feed.items.length === 0 && !feed.loading && feed.live.length === 0 ? (
+            <div className="transcript">
+              <div className="tx-inner">
+                <div className="empty" style={{ paddingTop: '12vh' }}>
+                  <span className="empty-mark">
+                    <Icon name="terminal" size={24} />
+                  </span>
+                  <h3>This build has a machine and a model — give it a job</h3>
+                  <p>The thread starts empty. Send a message, or start from one of these.</p>
+                  <div className="stack" style={{ gap: 6, width: '100%', maxWidth: 420, marginTop: 8 }}>
+                    {[
+                      'Read this repository and tell me what it does.',
+                      'Run the test suite and fix whatever fails.',
+                      'What is the smallest useful thing to ship today?',
+                    ].map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        className="btn"
+                        style={{ justifyContent: 'flex-start' }}
+                        onClick={() => window.dispatchEvent(new CustomEvent('capy:insert-prompt', { detail: prompt }))}
+                      >
+                        <Icon name="arrow" size={12} />
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           ) : (
             <Transcript feed={feed} />
           )}
-          <Composer />
+          <ChatBar />
         </div>
         {inspectorOpen ? <Inspector threadId={threadId} /> : null}
       </div>
+
+      {thread ? (
+        <span className="sr-only">Build {thread.id} updated {relativeTime(thread.updatedAt)}</span>
+      ) : null}
     </section>
+  )
+}
+
+
+function RunPill({ running, liveCount }: { running: boolean; liveCount: number }) {
+  if (!running) return null
+  return (
+    <div className="run-pill-row">
+      <span className="run-pill">
+        <span className="dot dot-live dot-pulse" />
+        Working{liveCount ? ` · ${liveCount} step${liveCount === 1 ? '' : 's'}` : ''}
+        <Icon name="chevron" size={10} style={{ transform: 'rotate(180deg)' }} />
+      </span>
+    </div>
   )
 }

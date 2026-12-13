@@ -1,9 +1,12 @@
 import { useMemo, type ReactNode } from 'react'
+import { CopyButton } from './ui'
 
 type Block =
   | { kind: 'code'; lang: string; content: string }
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'list'; items: string[]; ordered: boolean }
+  | { kind: 'quote'; lines: string[] }
+  | { kind: 'rule' }
   | { kind: 'paragraph'; text: string }
 
 const FENCE = /^```(.*)$/
@@ -44,12 +47,33 @@ function parseBlocks(source: string): Block[] {
       blocks.push({ kind: 'list', items, ordered })
       continue
     }
+    if (/^\s*>\s?/.test(line)) {
+      const quoted: string[] = []
+      while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+        quoted.push(lines[index].replace(/^\s*>\s?/, ''))
+        index += 1
+      }
+      blocks.push({ kind: 'quote', lines: quoted })
+      continue
+    }
+    if (/^\s*(---+|\*\*\*+)\s*$/.test(line)) {
+      blocks.push({ kind: 'rule' })
+      index += 1
+      continue
+    }
     if (!line.trim()) {
       index += 1
       continue
     }
     const paragraph: string[] = []
-    while (index < lines.length && lines[index].trim() && !FENCE.test(lines[index]) && !/^#{1,6}\s/.test(lines[index])) {
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !FENCE.test(lines[index]) &&
+      !/^#{1,6}\s/.test(lines[index]) &&
+      !/^\s*([-*+]|\d+\.)\s+/.test(lines[index]) &&
+      !/^\s*>\s?/.test(lines[index])
+    ) {
       paragraph.push(lines[index])
       index += 1
     }
@@ -87,21 +111,68 @@ function inline(text: string): ReactNode[] {
   })
 }
 
+function looksLikeDiff(lang: string, content: string): boolean {
+  if (/^diff/.test(lang)) return true
+  const lines = content.split('\n').slice(0, 12)
+  return lines.some((line) => line.startsWith('@@ ')) || (lines.some((line) => line.startsWith('--- ')) && lines.some((line) => line.startsWith('+++ ')))
+}
+
+function DiffView({ content }: { content: string }) {
+  return (
+    <pre>
+      {content.split('\n').map((line, index) => {
+        const kind = line.startsWith('@@')
+          ? 'diff-line diff-hunk'
+          : line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ')
+            ? 'diff-line diff-meta'
+            : line.startsWith('+')
+              ? 'diff-line diff-add'
+              : line.startsWith('-')
+                ? 'diff-line diff-del'
+                : 'diff-line'
+        return (
+          <span className={kind} key={index}>
+            {line || ' '}
+          </span>
+        )
+      })}
+    </pre>
+  )
+}
+
+function CodeBlock({ block }: { block: Extract<Block, { kind: 'code' }> }) {
+  if (looksLikeDiff(block.lang, block.content)) {
+    return (
+      <div className="code-block">
+        <div className="code-head">
+          <span>{block.lang || 'diff'}</span>
+          <CopyButton text={block.content} />
+        </div>
+        <DiffView content={block.content} />
+      </div>
+    )
+  }
+  return (
+    <div className="code-block">
+      <div className="code-head">
+        <span>{block.lang || 'text'}</span>
+        <CopyButton text={block.content} />
+      </div>
+      <pre>
+        <code>{block.content}</code>
+      </pre>
+    </div>
+  )
+}
+
 export function Markdown({ text }: { text: string }) {
   const blocks = useMemo(() => parseBlocks(text), [text])
   return (
     <div className="md">
       {blocks.map((block, index) => {
-        if (block.kind === 'code') {
-          return (
-            <pre key={index} className="md-code">
-              {block.lang ? <span className="md-lang">{block.lang}</span> : null}
-              <code>{block.content}</code>
-            </pre>
-          )
-        }
+        if (block.kind === 'code') return <CodeBlock block={block} key={index} />
         if (block.kind === 'heading') {
-          const Tag = (`h${Math.min(block.level + 2, 6)}`) as 'h3' | 'h4' | 'h5' | 'h6'
+          const Tag = (`h${Math.min(block.level + 1, 6)}`) as 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
           return <Tag key={index}>{inline(block.text)}</Tag>
         }
         if (block.kind === 'list') {
@@ -114,6 +185,16 @@ export function Markdown({ text }: { text: string }) {
             </ListTag>
           )
         }
+        if (block.kind === 'quote') {
+          return (
+            <blockquote key={index}>
+              {block.lines.map((line, lineIndex) => (
+                <p key={lineIndex}>{inline(line)}</p>
+              ))}
+            </blockquote>
+          )
+        }
+        if (block.kind === 'rule') return <hr key={index} />
         return (
           <p key={index}>
             {block.text.split('\n').map((line, lineIndex) => (

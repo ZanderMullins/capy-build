@@ -250,8 +250,7 @@ export const useApp = create<State>()((set, get) => ({
     const settings = loadSettings()
     applyTheme(settings.themeId, settings.accentId)
     document.documentElement.dataset.density = settings.density
-    const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 1181px)').matches
-    set({ settings, installed: loadInstalled(), inspectorOpen: wide })
+    set({ settings, installed: loadInstalled(), inspectorOpen: false })
 
     const { isLocal } = await import('./local')
     if (isLocal()) {
@@ -354,13 +353,16 @@ export const useApp = create<State>()((set, get) => ({
     if (!silent) set({ threadsLoading: true })
     try {
       const page = await api.threads.list({ limit: 60 })
+      const first = get().threads.length === 0 && !get().threadsLoading
       set({ threads: page.items, threadsLoading: false })
       const threshold = get().settings.costAlertThreshold
       for (const thread of page.items) {
         const dollars = creditsToDollars(thread.usage?.totalCredits ?? 0)
         if (threshold > 0 && dollars >= threshold && !(thread.id in get().alerted)) {
           set((state) => ({ alerted: { ...state.alerted, [thread.id]: dollars } }))
-          get().toast('warn', 'Thread passed your cost threshold', `"${thread.title ?? thread.id}" hit $${dollars.toFixed(2)}.`)
+          if (!first) {
+            get().toast('warn', 'Thread passed your cost threshold', `"${thread.title ?? thread.id}" hit $${dollars.toFixed(2)}.`)
+          }
         }
       }
     } catch (error) {
@@ -475,16 +477,45 @@ export const useApp = create<State>()((set, get) => ({
   send: async (text, delivery, modelId, files) => {
     const threadId = get().activeThreadId
     if (!threadId || (!text.trim() && !files?.length)) return
-    set({ sending: true })
+    const optimistic: Message = {
+      id: `local_${Date.now().toString(36)}`,
+      source: 'user',
+      text,
+      createdAt: new Date().toISOString(),
+      pending: true,
+    }
+    set((state) => ({
+      sending: true,
+      feeds: {
+        ...state.feeds,
+        [threadId]: {
+          ...(state.feeds[threadId] ?? emptyFeed()),
+          items: [...(state.feeds[threadId]?.items ?? []), optimistic],
+        },
+      },
+    }))
     try {
-      await api.threads.send(threadId, text, delivery, modelId ?? null, null, files)
+      const result = await api.threads.send(threadId, text, delivery, modelId ?? null, null, files)
       const page = await api.threads.messages(threadId, { limit: 100 })
       set((state) => ({
         sending: false,
         feeds: { ...state.feeds, [threadId]: { ...(state.feeds[threadId] ?? emptyFeed()), items: page.items } },
       }))
+      if (result && (result as { queued?: boolean }).queued) {
+        get().toast('warn', 'Queued offline', 'The outbox sends this as soon as the connection returns.')
+      }
+      void get().refreshThreads(true)
     } catch (error) {
-      set({ sending: false })
+      set((state) => ({
+        sending: false,
+        feeds: {
+          ...state.feeds,
+          [threadId]: {
+            ...(state.feeds[threadId] ?? emptyFeed()),
+            items: (state.feeds[threadId]?.items ?? []).filter((item) => item.id !== optimistic.id),
+          },
+        },
+      }))
       const described = describe(error)
       get().toast('bad', described.title, described.body)
     }

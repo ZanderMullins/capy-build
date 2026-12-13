@@ -1,12 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '@/lib/store'
 import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
 import { Icon } from '@/components/Icon'
-import { CapyFaceImg } from '@/components/Brand'
-import { PageHeader } from '@/components/PageHeader'
+import { EmptyState, Page, PageHead } from '@/components/ui'
 import { StatusPill } from '@/components/StatusPill'
 
 export default function CaptainsPage() {
@@ -24,8 +23,12 @@ export default function CaptainsPage() {
   const [projectId, setProjectId] = useState('')
   const [busy, setBusy] = useState(false)
 
+  useEffect(() => {
+    void load()
+  }, [load])
+
   const submit = async () => {
-    if (!name.trim()) return
+    if (!name.trim() || busy) return
     setBusy(true)
     const ok = await create({ name: name.trim(), brief: brief.trim() || undefined, projectId: projectId || undefined })
     setBusy(false)
@@ -37,133 +40,128 @@ export default function CaptainsPage() {
   }
 
   return (
-    <section className="page">
-      <PageHeader
-        face="captain"
+    <Page>
+      <PageHead
         title="Captains"
-        subtitle="A Captain runs a crew of builds and only surfaces what needs you."
-      >
-        <button className="ghost-button" onClick={() => void load()} type="button">
-          <Icon name="refresh" size={15} />
-          Refresh
-        </button>
-        <button className="primary-button" onClick={() => setOpen((value) => !value)} type="button">
-          <Icon name="plus" size={15} />
-          New captain
-        </button>
-      </PageHeader>
+        sub="A Captain runs a crew of builds and only surfaces what needs you."
+        actions={
+          <>
+            <button className="btn" onClick={() => void load()} type="button">
+              <Icon name="refresh" size={13} />
+              Refresh
+            </button>
+            <button className="btn btn-primary" onClick={() => setOpen((value) => !value)} type="button">
+              <Icon name="plus" size={13} />
+              New captain
+            </button>
+          </>
+        }
+      />
 
       {open ? (
-        <div className="panel">
+        <div className="panel" style={{ marginBottom: 12 }}>
           <div className="panel-head">
             <h2>New captain</h2>
-            <span className="muted small">one per mission</span>
+            <span className="faint tiny">one per mission</span>
           </div>
           <div className="form-grid">
             <label className="field">
               <span className="field-label">Name</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Shipping captain" />
+              <input className="input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Ledger shipping captain" />
             </label>
             <label className="field">
               <span className="field-label">Project</span>
-              <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+              <select className="select" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
                 <option value="">No project</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
-                    {project.name} ({project.code})
+                    {project.name}
                   </option>
                 ))}
               </select>
             </label>
             <label className="field field-wide">
               <span className="field-label">Brief</span>
-              <textarea
-                rows={3}
-                value={brief}
-                onChange={(event) => setBrief(event.target.value)}
-                placeholder="What should this Captain own, and what should it start on?"
-              />
+              <textarea className="textarea" rows={3} value={brief} onChange={(event) => setBrief(event.target.value)} />
             </label>
           </div>
-          <div className="page-actions">
-            <button className="primary-button" onClick={submit} disabled={!name.trim() || busy} type="button">
-              <Icon name="users" size={15} />
+          <div className="form-actions">
+            <button className="btn btn-primary" type="button" onClick={submit} disabled={!name.trim() || busy}>
               {busy ? 'Creating…' : 'Create captain'}
+            </button>
+            <button className="btn" type="button" onClick={() => setOpen(false)}>
+              Cancel
             </button>
           </div>
         </div>
       ) : null}
 
-      <div className="card-grid">
-        {captains.map((captain) => (
-          <article className="card" key={captain.id}>
-            <div className="card-head">
-              <div className="captain-head">
-                <span className="capy-avatar captain-avatar">
-                  <CapyFaceImg face="captain" size={30} />
-                </span>
-                <div>
-                  <h3>{captain.title ?? 'Captain'}</h3>
-                  <div className="card-meta">
-                    {captain.status ? <StatusPill status={captain.status} small /> : null}
-                    <span className="muted small">
-                      {money(creditsToDollars(captain.usage?.totalCredits ?? 0))}
-                    </span>
-                    <span className="muted small">{relativeTime(captain.updatedAt)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {expanded === captain.id ? (
-              <div className="card-detail">
-                <div className="detail-line">
-                  <span className="field-label">Crew</span>
-                  <span className="muted small">{crew[captain.id]?.length ?? 0} threads</span>
-                </div>
-                {(crew[captain.id] ?? []).map((thread: any) => (
-                  <div className="crew-row" key={thread.id}>
-                    <a href={`/builds/${thread.id}`}>{thread.title ?? thread.id}</a>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      title="Remove from crew"
-                      onClick={() => void removeCrew(captain.id, thread.id)}
-                    >
-                      <Icon name="x" size={12} />
-                    </button>
-                  </div>
-                ))}
-                {!(crew[captain.id] ?? []).length ? <span className="muted small">No crew threads yet.</span> : null}
-              </div>
-            ) : null}
-
-            <div className="card-actions">
-              <a className="ghost-button" href={`/builds/${captain.id}`}>
-                <Icon name="layers" size={14} />
-                Open
-              </a>
+      <div className="list">
+        {captains.map((captain: any) => {
+          const isOpen = expanded === captain.id
+          const members: any[] = crew[captain.id] ?? []
+          const cost = creditsToDollars(captain.usage?.totalCredits ?? 0)
+          return (
+            <div key={captain.id}>
               <button
-                className="ghost-button"
+                className="list-row"
                 type="button"
                 onClick={() => {
-                  const next = expanded === captain.id ? null : captain.id
+                  const next = isOpen ? null : captain.id
                   setExpanded(next)
                   if (next) void loadCrew(captain.id)
                 }}
+                aria-expanded={isOpen}
               >
-                <Icon name="users" size={14} />
-                Crew
+                <span className="build-avatar">
+                  <Icon name="users" size={11} />
+                </span>
+                <span className="list-main">
+                  <span className="list-title">{captain.title ?? captain.name ?? 'Captain'}</span>
+                  <span className="list-sub">
+                    {members.length || captain.crewCount || 0} crew · {money(cost)} spent
+                  </span>
+                </span>
+                <span className="list-meta">
+                  <span className="tiny faint">{relativeTime(captain.lastActivityAt ?? captain.updatedAt)}</span>
+                  {captain.status ? <StatusPill status={captain.status} /> : null}
+                  <Icon name="chev" size={11} style={{ transform: isOpen ? 'rotate(90deg)' : 'none' }} />
+                </span>
               </button>
+              {isOpen ? (
+                <div style={{ padding: '4px 16px 10px 44px' }}>
+                  {members.length ? (
+                    members.map((member: any) => (
+                      <div className="row-between" key={member.id} style={{ padding: '4px 0', borderBottom: '1px dashed var(--line)' }}>
+                        <span className="truncate small">{member.title ?? member.id}</span>
+                        <button className="btn btn-sm btn-ghost" type="button" onClick={() => void removeCrew(captain.id, member.id)}>
+                          <Icon name="x" size={11} />
+                          Remove
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <span className="faint tiny">No crew fields returned for this captain.</span>
+                  )}
+                </div>
+              ) : null}
             </div>
-          </article>
-        ))}
+          )
+        })}
         {!captains.length ? (
-          <div className="list-note">
-            <p>No Captains yet.</p>
-            <p className="muted small">A Captain is how you hand a whole roadmap to Capy.</p>
-          </div>
+          <EmptyState
+            title="No captains yet"
+            body="A Captain runs a crew of builds and only surfaces what needs you."
+            icon="users"
+            action={
+              <button className="btn btn-primary" type="button" onClick={() => setOpen(true)}>
+                <Icon name="plus" size={13} />
+                New captain
+              </button>
+            }
+          />
         ) : null}
       </div>
-    </section>
+    </Page>
   )
 }
