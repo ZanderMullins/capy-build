@@ -1341,3 +1341,193 @@
   }
 }
 
+
+
+/* ================= motion & life ================= */
+
+.route {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  animation: route-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes route-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.companion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--faint);
+  min-width: 0;
+}
+
+.companion-face {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--glass-line-strong);
+  animation: companion-bob 4.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.companion-face .capy-face {
+  width: 26px;
+  height: 26px;
+}
+
+.companion-busy .companion-face {
+  animation: companion-bob 1.4s ease-in-out infinite;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.companion-quip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+@keyframes companion-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(1.5deg);
+  }
+}
+
+/* skeletons */
+.skeleton-list,
+.skeleton-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 4px;
+}
+
+.skeleton-row,
+.skeleton-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-line);
+  background: rgba(255, 255, 255, 0.02);
+  animation: skeleton-in 400ms var(--ease) both;
+}
+
+.skeleton-block {
+  border: none;
+  background: none;
+  padding: 6px 2px;
+}
+
+.skeleton-bar {
+  display: block;
+  height: 9px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s linear infinite;
+}
+
+.skeleton-dim {
+  opacity: 0.55;
+  height: 7px;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* livelier rows and cards */
+.thread-row {
+  transition: transform 220ms var(--ease), background 180ms var(--ease), border-color 180ms var(--ease);
+}
+
+.thread-row:hover {
+  transform: translateX(2px);
+}
+
+.rail-item:hover {
+  transform: translateY(-1px);
+}
+
+.card:hover,
+.recipe:hover,
+.stat:hover {
+  transform: translateY(-2px);
+}
+
+.stat {
+  transition: transform 240ms var(--ease);
+}
+
+/* the mascot breathes on section headers */
+.page-face .capy-face {
+  animation: capy-breathe 5.5s ease-in-out infinite;
+}
+
+@keyframes capy-breathe {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1.5px) rotate(2deg);
+  }
+}
+
+.aurora span {
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route,
+  .companion-face,
+  .page-face .capy-face,
+  .skeleton-bar {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .companion-quip {
+    display: none;
+  }
+}
+

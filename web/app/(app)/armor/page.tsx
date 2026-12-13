@@ -6,6 +6,7 @@ import { money, relativeTime } from '@/lib/format'
 import { useApp } from '@/lib/store'
 import { Icon } from '@/components/Icon'
 import { SpendChart } from '@/components/SpendChart'
+import { useCountUp } from '@/lib/useCountUp'
 
 function BudgetRing({ remaining, spent, unlimited }: { remaining: number | null; spent: number; unlimited: boolean }) {
   const budget = unlimited || remaining === null ? null : remaining + spent
@@ -63,6 +64,11 @@ export default function ArmorPage() {
   const toast = useApp((state) => state.toast)
 
   const spent = report?.totals.billedDollars ?? 0
+  const liveSpent = useCountUp(spent)
+  const liveRemaining = useCountUp(balance?.remainingDollars ?? 0)
+  const liveThreadCost = useCountUp(
+    threads.reduce((sum, thread) => sum + creditsToDollars(thread.usage?.totalCredits ?? 0), 0),
+  )
 
   const perThread = useMemo(() => {
     if (!series) return []
@@ -137,14 +143,14 @@ export default function ArmorPage() {
       <div className="stat-row">
         <div className="stat">
           <span className="stat-label">Credit left</span>
-          <span className="stat-value">{balance ? (balance.unlimited ? '∞' : money(balance.remainingDollars)) : '—'}</span>
+          <span className="stat-value">{balance ? (balance.unlimited ? '∞' : money(liveRemaining)) : '—'}</span>
           <span className="stat-foot muted small">
             {balance?.periodEnd ? `renews ${new Date(balance.periodEnd).toLocaleDateString()}` : 'no billing period'}
           </span>
         </div>
         <div className="stat">
           <span className="stat-label">Billed this window</span>
-          <span className="stat-value">{money(spent)}</span>
+          <span className="stat-value">{money(liveSpent)}</span>
           <span className="stat-foot muted small">{report ? `${report.from} → ${report.to}` : 'no window yet'}</span>
         </div>
         <div className="stat">
@@ -158,7 +164,7 @@ export default function ArmorPage() {
         </div>
         <div className="stat">
           <span className="stat-label">Live thread cost</span>
-          <span className="stat-value">{money(liveCost)}</span>
+          <span className="stat-value">{money(liveThreadCost)}</span>
           <span className="stat-foot muted small">{threads.length} builds tracked</span>
         </div>
       </div>

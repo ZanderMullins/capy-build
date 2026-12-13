@@ -9,6 +9,7 @@ import { useApp, type View } from '@/lib/store'
 import { Icon } from './Icon'
 import { StatusPill } from './StatusPill'
 import { CapyFaceImg } from './Brand'
+import { ThreadSkeleton } from './Skeleton'
 
 const FILTERS: Array<{ id: 'all' | 'working' | 'needs-you'; label: string }> = [
   { id: 'all', label: 'All' },
@@ -109,7 +110,7 @@ export function ThreadList({ open = false, onNavigate }: { open?: boolean; onNav
       </div>
 
       <div className="threads-scroll">
-        {loading && !groups.length ? <div className="list-note">Loading builds…</div> : null}
+        {loading && !groups.length ? <ThreadSkeleton /> : null}
         {!loading && !groups.length ? (
           <div className="list-note">
             <p>No builds yet.</p>

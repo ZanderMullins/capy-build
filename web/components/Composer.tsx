@@ -6,6 +6,7 @@ import type { Delivery } from '@/lib/types'
 import { money } from '@/lib/format'
 import { api } from '@/lib/api'
 import { CapyFaceImg } from './Brand'
+import { MascotCompanion } from './MascotCompanion'
 import { Icon } from './Icon'
 
 const MODES: Array<{ id: Delivery; icon: string; label: string; hint: string }> = [
@@ -322,12 +323,12 @@ export function Composer() {
       </div>
 
       <div className="composer-foot">
+        <MascotCompanion />
         <span className="muted small">
           {balance && !balance.unlimited && balance.remainingDollars !== null
-            ? `${money(balance.remainingDollars)} credit left`
-            : 'Enter to send · Shift+Enter for a newline'}
+            ? `${money(balance.remainingDollars)} credit left · ${delivery}`
+            : `Enter to send · ${delivery}`}
         </span>
-        <span className="muted small">{delivery} delivery</span>
       </div>
     </div>
   )

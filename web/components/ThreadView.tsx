@@ -6,6 +6,7 @@ import { money, relativeTime } from '@/lib/format'
 import { useApp } from '@/lib/store'
 import { Composer } from './Composer'
 import { CapyArt, CapyFaceImg } from './Brand'
+import { MessagesSkeleton } from './Skeleton'
 import { Icon } from './Icon'
 import { Inspector } from './Inspector'
 import { StatusPill } from './StatusPill'
@@ -54,6 +55,7 @@ export function ThreadView({ threadId }: { threadId: string }) {
           <CapyFaceImg size={72} />
         </div>
         <p className="muted">Opening thread…</p>
+        <MessagesSkeleton />
       </div>
     )
   }

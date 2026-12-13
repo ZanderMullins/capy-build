@@ -165,7 +165,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {showThreads ? <ThreadList open={drawerOpen} onNavigate={() => setDrawerOpen(false)} /> : null}
         {showThreads && drawerOpen ? <div className="drawer-veil" onClick={() => setDrawerOpen(false)} /> : null}
 
-        <main className="main">{children}</main>
+        <main className="main">
+          <div className="route" key={pathname}>
+            {children}
+          </div>
+        </main>
       </div>
 
       <nav className="tabbar">
