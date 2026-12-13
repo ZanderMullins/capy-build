@@ -6,6 +6,7 @@ import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
 import { Icon } from '@/components/Icon'
 import { CapyFaceImg } from '@/components/Brand'
+import { PageHeader } from '@/components/PageHeader'
 import { StatusPill } from '@/components/StatusPill'
 
 export default function CaptainsPage() {
@@ -37,24 +38,20 @@ export default function CaptainsPage() {
 
   return (
     <section className="page">
-      <header className="page-head">
-        <div>
-          <h1>Captains</h1>
-          <p className="muted">
-            A Captain is a long-lived orchestrator: it runs a crew of builds and only surfaces what needs you.
-          </p>
-        </div>
-        <div className="page-actions">
-          <button className="ghost-button" onClick={() => void load()} type="button">
-            <Icon name="refresh" size={15} />
-            Refresh
-          </button>
-          <button className="primary-button" onClick={() => setOpen((value) => !value)} type="button">
-            <Icon name="plus" size={15} />
-            New captain
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        face="captain"
+        title="Captains"
+        subtitle="A Captain runs a crew of builds and only surfaces what needs you."
+      >
+        <button className="ghost-button" onClick={() => void load()} type="button">
+          <Icon name="refresh" size={15} />
+          Refresh
+        </button>
+        <button className="primary-button" onClick={() => setOpen((value) => !value)} type="button">
+          <Icon name="plus" size={15} />
+          New captain
+        </button>
+      </PageHeader>
 
       {open ? (
         <div className="panel">

@@ -128,7 +128,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         <nav className="rail">
-          <Link className="rail-logo" href="/builds" title="Capy Build">
+          <Link
+            className="rail-logo"
+            href="/builds"
+            title="Capy Build"
+            onClick={() => {
+              const lines = [
+                'Capybara online. Give me a repository and a grudge.',
+                'I run on snacks and machine minutes.',
+                'Every build starts with a nap. Then it ships.',
+                'You bring the roadmap. I bring the calm.',
+              ]
+              useApp.getState().toast('info', lines[Math.floor(Math.random() * lines.length)])
+            }}
+          >
             <CapyMark size={30} />
           </Link>
           {NAV.map((item) => (

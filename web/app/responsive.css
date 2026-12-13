@@ -1207,3 +1207,137 @@
   z-index: 60;
 }
 
+
+
+/* ---------- mascot presence ---------- */
+
+.page-head-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.page-face {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.9), var(--inset);
+  border: 1px solid var(--glass-line-strong);
+  flex-shrink: 0;
+}
+
+.page-face .capy-face {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.page-head h1 {
+  margin-bottom: 2px;
+}
+
+.capy-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 6px 2px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  box-shadow: var(--inset);
+}
+
+.capy-status strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.capy-status-face {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  flex-shrink: 0;
+  border: 1px solid var(--glass-line-strong);
+}
+
+.capy-status-face .capy-face {
+  width: 32px;
+  height: 32px;
+}
+
+.toast-face {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.toast-face .capy-face {
+  width: 28px;
+  height: 28px;
+}
+
+.empty-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 30px 20px;
+  text-align: center;
+}
+
+.empty-note-face {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  box-shadow: 0 16px 34px -20px rgba(0, 0, 0, 0.9);
+}
+
+.empty-note-face .capy-face {
+  width: 50px;
+  height: 50px;
+}
+
+.login-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.login-halo {
+  position: absolute;
+  inset: -18% -8% 4%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, var(--accent-glow), transparent 68%);
+  filter: blur(14px);
+  opacity: 0.9;
+}
+
+@media (max-width: 720px) {
+  .page-face {
+    width: 42px;
+    height: 42px;
+  }
+
+  .page-face .capy-face {
+    width: 37px;
+    height: 37px;
+  }
+}
+

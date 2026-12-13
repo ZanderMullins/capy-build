@@ -8,6 +8,7 @@ import { money, relativeTime } from '@/lib/format'
 import { useApp, type View } from '@/lib/store'
 import { Icon } from './Icon'
 import { StatusPill } from './StatusPill'
+import { CapyFaceImg } from './Brand'
 
 const FILTERS: Array<{ id: 'all' | 'working' | 'needs-you'; label: string }> = [
   { id: 'all', label: 'All' },
@@ -177,6 +178,24 @@ export function ThreadList({ open = false, onNavigate }: { open?: boolean; onNav
             })}
           </div>
         ))}
+
+        <div className="capy-status">
+          <span className="capy-status-face">
+            <CapyFaceImg face="captain" size={30} />
+          </span>
+          <div>
+            <strong>
+              {(() => {
+                const working = threads.filter((thread) => thread.status === 'working').length
+                if (!working) return 'The capybara is resting'
+                return working === 1 ? '1 capybara at work' : `${working} capybaras at work`
+              })()}
+            </strong>
+            <span className="muted small">
+              {threads.length} builds · {money(threads.reduce((sum, thread) => sum + creditsToDollars(thread.usage?.totalCredits ?? 0), 0))} spent
+            </span>
+          </div>
+        </div>
 
         <div className="group-label">Workspace</div>
         {LINKS.map((link) => (

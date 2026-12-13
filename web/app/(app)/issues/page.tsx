@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useApp } from '@/lib/store'
 import { relativeTime } from '@/lib/format'
 import { Icon } from '@/components/Icon'
+import { EmptyNote, PageHeader } from '@/components/PageHeader'
 
 const PRIORITIES = ['urgent', 'high', 'normal', 'low'] as const
 
@@ -56,22 +57,20 @@ export default function IssuesPage() {
 
   return (
     <section className="page">
-      <header className="page-head">
-        <div>
-          <h1>Issues</h1>
-          <p className="muted">The work each build delivers, tracked in the project the build runs in.</p>
-        </div>
-        <div className="page-actions">
-          <button className="ghost-button" onClick={() => void load()} type="button">
-            <Icon name="refresh" size={15} />
-            Refresh
-          </button>
-          <button className="primary-button" onClick={() => setOpen((current) => !current)} type="button">
-            <Icon name="plus" size={15} />
-            New issue
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        face="detective"
+        title="Issues"
+        subtitle="The work each build delivers, tracked in the project the build runs in."
+      >
+        <button className="ghost-button" onClick={() => void load()} type="button">
+          <Icon name="refresh" size={15} />
+          Refresh
+        </button>
+        <button className="primary-button" onClick={() => setOpen((current) => !current)} type="button">
+          <Icon name="plus" size={15} />
+          New issue
+        </button>
+      </PageHeader>
 
       {open ? (
         <div className="panel">
@@ -153,10 +152,7 @@ export default function IssuesPage() {
           </button>
         ))}
         {!visible.length ? (
-          <div className="list-note">
-            <p>No issues yet.</p>
-            <p className="muted small">Create one and ask a build to close it.</p>
-          </div>
+          <EmptyNote face="detective" title="No issues in view" body="Create one and ask a build to close it." />
         ) : null}
       </div>
 

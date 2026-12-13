@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useApp } from '@/lib/store'
 import { Icon } from '@/components/Icon'
+import { PageHeader } from '@/components/PageHeader'
 
 const EFFORTS = ['none', 'low', 'medium', 'high', 'xhigh'] as const
 
@@ -27,14 +28,11 @@ export default function ReviewsPage() {
 
   return (
     <section className="page">
-      <header className="page-head">
-        <div>
-          <h1>Reviews</h1>
-          <p className="muted">
-            A Capy review reads the diff, verifies claims, and reports findings with severity and a fix.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        face="scientist"
+        title="Reviews"
+        subtitle="A Capy review reads the diff, verifies claims, and reports findings with severity and a fix."
+      />
 
       {error ? <div className="banner banner-warn">{error}</div> : null}
 

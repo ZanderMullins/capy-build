@@ -32,6 +32,7 @@ export default function LoginPage() {
       <div className="login">
         <div className="login-card">
           <div className="login-hero">
+            <span className="login-halo" aria-hidden="true" />
             <CapyArt />
           </div>
           <div className="brand brand-large">
