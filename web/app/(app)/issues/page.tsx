@@ -193,40 +193,53 @@ export default function IssuesPage() {
         </label>
       </div>
 
-      <div className="list">
-        <div className="list-head">
-          <span style={{ width: 74 }}>Code</span>
-          <span style={{ flex: 1 }}>Title</span>
-          <span style={{ width: 90 }}>Priority</span>
-          <span style={{ width: 110 }}>State</span>
-          <span style={{ width: 82, textAlign: 'right' }}>Updated</span>
+      <div className="data-table issues">
+        <div className="data-head">
+          <span>Code</span>
+          <span>Title</span>
+          <span>Priority</span>
+          <span>State</span>
+          <span style={{ textAlign: 'right' }}>Updated</span>
         </div>
         {!issues.length ? <RowSkeleton rows={4} /> : null}
         {rows.map((issue, index) => (
           <Link
             key={issue.id}
             href={`/issues/${issue.code}`}
-            className="list-row"
+            className="data-row"
             data-list-index={index}
             data-active={index === activeIndex}
             onMouseEnter={() => setActiveIndex(index)}
           >
-            <span className="mono faint" style={{ width: 74 }}>
-              {issue.code}
-            </span>
+            <span className="cell-code">{issue.code}</span>
             <span className="list-main">
               <span className="list-title">{issue.title}</span>
+              <span className="list-sub">
+                <span>
+                  {projects.find((project) => project.id === issue.projectId)?.name ?? 'No project'}
+                </span>
+                {issue.assignees?.length ? (
+                  <>
+                    <span className="sep" />
+                    <span>{issue.assignees[0]?.name ?? 'assigned'}</span>
+                  </>
+                ) : null}
+              </span>
             </span>
-            <span className={`prio prio-${issue.priority ?? 'normal'}`} style={{ width: 90 }}>
+            <span className={`prio prio-${issue.priority ?? 'normal'}`}>
               <span className="dot" style={{ background: 'currentColor' }} />
               {issue.priority ?? 'normal'}
             </span>
-            <span style={{ width: 110 }}>
-              <span className="chip">{issue.state?.name ?? 'open'}</span>
+            <span>
+              <span
+                className="state-chip"
+                data-type={issue.state?.type === 'closed' ? 'closed' : (issue.state?.name ?? '').toLowerCase() === 'in progress' ? 'started' : 'open'}
+              >
+                <span className="dot" />
+                {issue.state?.name ?? 'open'}
+              </span>
             </span>
-            <span className="tiny faint" style={{ width: 82, textAlign: 'right' }}>
-              {issue.updatedAt ? relativeTime(issue.updatedAt) : '—'}
-            </span>
+            <span className="cell-when">{issue.updatedAt ? relativeTime(issue.updatedAt) : '—'}</span>
           </Link>
         ))}
         {!issues.length ? null : null}

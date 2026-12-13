@@ -6,23 +6,26 @@ import type { ThreadFeed } from '@/lib/feed'
 import { clockTime } from '@/lib/format'
 import { Markdown } from './Markdown'
 import { Icon } from './Icon'
+import { CapyCmark } from './Brand'
 import { useApp } from '@/lib/store'
 
-function ToolRow({ name, text, live = false }: { name: string; text: string; live?: boolean }) {
+const FILE_TOOLS = new Set(['edit', 'write', 'create', 'patch', 'apply_patch'])
+
+function fileFromTool(tool: string, text: string) {
+  const match = text.match(/([^\s'"`]+\.\w{1,5})\b/)
+  return match ? match[1] : text.split('\n')[0].slice(0, 48)
+}
+
+function ToolRow({ name, text, live = false, arg }: { name: string; text: string; live?: boolean; arg?: string }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const summary = text.split('\n').find((line) => line.trim()) ?? ''
+  const summary = arg ?? text.split('\n').find((line) => line.trim()) ?? ''
   const lines = text.split('\n').length
 
   return (
     <div className="tool-row" data-open={open}>
-      <button
-        type="button"
-        className="tool-head"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Icon name="chev" size={11} className="tool-chev" />
+      <button type="button" className="tool-head" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        <Icon name="chevron" size={11} className="tool-chev" />
         <Icon name={live ? 'bolt' : 'terminal'} size={12} />
         <span className="tool-name">{name || 'tool'}</span>
         <span className="tool-summary">{summary}</span>
@@ -52,104 +55,97 @@ function ToolRow({ name, text, live = false }: { name: string; text: string; liv
   )
 }
 
-function MessageRow({ message }: { message: Message }) {
+function ArtifactRow({ name, text }: { name: string; text: string }) {
+  const file = fileFromTool(name, text)
+  return (
+    <div className="artifact">
+      <span className="artifact-glyph">
+        <Icon name="code" size={13} />
+      </span>
+      <span className="artifact-main">
+        <span className="artifact-name">{file}</span>
+        <span className="artifact-sub">
+          {name === 'edit' ? 'Edited by Capy' : 'Written by Capy'} · {text.split('\n').filter(Boolean).length} lines
+        </span>
+      </span>
+    </div>
+  )
+}
+
+function ToolRun({
+  items,
+  live = false,
+}: {
+  items: Array<{ id: string; name: string; text: string; at?: string }>
+  live?: boolean
+}) {
+  const [open, setOpen] = useState(live)
+  const arts = items.filter((item) => FILE_TOOLS.has(item.name))
+  const calls = items.filter((item) => !FILE_TOOLS.has(item.name))
+  const firstAt = items[0]?.at
+  const lastAt = items[items.length - 1]?.at
+  const first = firstAt ? new Date(firstAt).getTime() : 0
+  const last = lastAt ? new Date(lastAt).getTime() : 0
+  const seconds = first && last ? Math.max(0, (last - first) / 1000) : 0
+  const timing = seconds >= 1 ? `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)}s` : null
+  const label = arts.length && !calls.length ? 'File changes' : arts.length ? 'Tools and files' : 'Tool calls'
+
+  return (
+    <>
+      {arts.map((item) => (
+        <ArtifactRow key={item.id} name={item.name} text={item.text} />
+      ))}
+      {calls.length ? (
+        <div className="tool-run" data-live={live}>
+          <button
+            type="button"
+            className="tool-run-head"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <Icon name="chevron" size={11} className="tool-chev" style={{ transform: open ? 'rotate(90deg)' : undefined }} />
+            <Icon name={live ? 'bolt' : 'terminal'} size={13} />
+            <span className="tool-run-label">
+              {label} <b>{calls.length}</b>
+              {live ? ' · running' : ''}
+            </span>
+            <span className="tool-run-count">{timing ?? `${calls.length}×`}</span>
+            {live ? <span className="dot dot-live dot-pulse" /> : <span className="faint tiny">{open ? 'hide' : 'show'}</span>}
+          </button>
+          {open ? (
+            <div className="tool-run-body">
+              {calls.map((item) => (
+                <ToolRow key={item.id} name={item.name} text={item.text} live={live} arg={item.text.split('\n')[0]} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function UserTurn({ message }: { message: Message }) {
   const editMessage = useApp((state) => state.editMessage)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(message.text)
   const [copied, setCopied] = useState(false)
 
-  if (message.source === 'tool') {
-    return <ToolRow name={message.tool ?? 'tool'} text={message.text} />
-  }
-
-  if (message.source === 'user') {
-    return (
-      <div className="msg msg-user" data-message={message.id}>
-        <div className="msg-meta">
-          <span className="msg-who">You</span>
-          <span>{clockTime(message.createdAt)}</span>
-          {message.pending ? (
-            <span className="chip chip-warn" style={{ height: 18 }}>
-              queued
-            </span>
-          ) : null}
-          <span className="msg-tools">
-            <button
-              className="btn-icon"
-              type="button"
-              title="Copy"
-              onClick={async () => {
-                await navigator.clipboard?.writeText(message.text)
-                setCopied(true)
-                setTimeout(() => setCopied(false), 1400)
-              }}
-            >
-              <Icon name={copied ? 'check' : 'copy'} size={13} />
-            </button>
-            <button
-              className="btn-icon"
-              type="button"
-              title="Edit and resend"
-              onClick={() => {
-                setDraft(message.text)
-                setEditing(true)
-              }}
-            >
-              <Icon name="pencil" size={13} />
-            </button>
-          </span>
-        </div>
-        {editing ? (
-          <div className="stack" style={{ gap: 6 }}>
-            <textarea
-              className="textarea"
-              rows={3}
-              value={draft}
-              autoFocus
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setEditing(false)
-                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                  setEditing(false)
-                  if (draft.trim()) void editMessage(message.id, draft)
-                }
-              }}
-            />
-            <div className="row" style={{ gap: 6 }}>
-              <button className="btn btn-sm" type="button" onClick={() => setEditing(false)}>
-                Cancel
-              </button>
-              <button
-                className="btn btn-sm btn-primary"
-                type="button"
-                disabled={!draft.trim()}
-                onClick={() => {
-                  setEditing(false)
-                  if (draft.trim()) void editMessage(message.id, draft)
-                }}
-              >
-                Resend from here
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="msg-bubble">{message.text}</div>
-        )}
-      </div>
-    )
-  }
-
   return (
-    <div className="msg msg-assistant" data-message={message.id}>
+    <div className="msg msg-user" data-message={message.id}>
       <div className="msg-meta">
-        <span className="msg-who">Capy</span>
-        {message.model ? <span className="chip chip-mono">{message.model}</span> : null}
+        <span className="msg-who">You</span>
         <span>{clockTime(message.createdAt)}</span>
+        {message.pending ? (
+          <span className="chip chip-warn" style={{ height: 18 }}>
+            queued
+          </span>
+        ) : null}
         <span className="msg-tools">
           <button
             className="btn-icon"
             type="button"
-            title="Copy message"
+            title="Copy"
             onClick={async () => {
               await navigator.clipboard?.writeText(message.text)
               setCopied(true)
@@ -158,15 +154,151 @@ function MessageRow({ message }: { message: Message }) {
           >
             <Icon name={copied ? 'check' : 'copy'} size={13} />
           </button>
+          <button
+            className="btn-icon"
+            type="button"
+            title="Edit and resend"
+            onClick={() => {
+              setDraft(message.text)
+              setEditing(true)
+            }}
+          >
+            <Icon name="pencil" size={13} />
+          </button>
         </span>
       </div>
-      <Markdown text={message.text} />
+      {editing ? (
+        <div className="stack" style={{ gap: 6 }}>
+          <textarea
+            className="textarea"
+            rows={3}
+            value={draft}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setEditing(false)
+              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                setEditing(false)
+                if (draft.trim()) void editMessage(message.id, draft)
+              }
+            }}
+          />
+          <div className="row" style={{ gap: 6 }}>
+            <button className="btn btn-sm" type="button" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-sm btn-primary"
+              type="button"
+              disabled={!draft.trim()}
+              onClick={() => {
+                setEditing(false)
+                if (draft.trim()) void editMessage(message.id, draft)
+              }}
+            >
+              Resend from here
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="msg-bubble">{message.text}</div>
+      )}
+    </div>
+  )
+}
+
+type Part = { kind: 'text'; message: Message } | { kind: 'run'; items: Array<{ id: string; name: string; text: string; at?: string }> }
+
+function groupTurn(messages: Message[]): Part[] {
+  const parts: Part[] = []
+  let run: Array<{ id: string; name: string; text: string; at?: string }> = []
+  const flush = () => {
+    if (run.length) {
+      parts.push({ kind: 'run', items: run })
+      run = []
+    }
+  }
+  for (const message of messages) {
+    if (message.source === 'tool') {
+      run.push({ id: message.id, name: message.tool ?? 'tool', text: message.text, at: message.createdAt })
+    } else {
+      flush()
+      parts.push({ kind: 'text', message })
+    }
+  }
+  flush()
+  return parts
+}
+
+function AgentTurn({ messages }: { messages: Message[] }) {
+  const [copied, setCopied] = useState(false)
+  const head = messages[0]
+  const parts = groupTurn(messages)
+  const text = messages
+    .filter((message) => message.source !== 'tool')
+    .map((message) => message.text)
+    .join('\n\n')
+
+  return (
+    <div className="turn">
+      <CapyCmark size={22} />
+      <div className="turn-body">
+        <div className="turn-head">
+          <span className="turn-who">Capy</span>
+          {head?.model ? <span className="chip chip-mono">{head.model}</span> : null}
+          <span>{clockTime(head?.createdAt)}</span>
+          <span className="msg-tools">
+            <button
+              className="btn-icon"
+              type="button"
+              title="Copy turn"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(text)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1400)
+              }}
+            >
+              <Icon name={copied ? 'check' : 'copy'} size={13} />
+            </button>
+          </span>
+        </div>
+        {parts.map((part, index) =>
+          part.kind === 'run' ? (
+            <ToolRun key={`run-${index}`} items={part.items} />
+          ) : (
+            <Markdown key={part.message.id} text={part.message.text} />
+          ),
+        )}
+      </div>
     </div>
   )
 }
 
 const WINDOW_STEP = 200
 const viewState = new Map<string, { scrollTop: number }>()
+
+type Block = { kind: 'user'; message: Message } | { kind: 'turn'; messages: Message[]; key: string }
+
+function toBlocks(messages: Message[]): Block[] {
+  const blocks: Block[] = []
+  let turn: Message[] = []
+  const flush = () => {
+    if (turn.length) {
+      blocks.push({ kind: 'turn', messages: turn, key: `turn-${turn[0].id}` })
+      turn = []
+    }
+  }
+  for (const message of messages) {
+    if (message.source === 'user') {
+      flush()
+      blocks.push({ kind: 'user', message })
+    } else {
+      turn.push(message)
+    }
+  }
+  flush()
+  return blocks
+}
 
 export function Transcript({ feed, threadId }: { feed: ThreadFeed; threadId: string }) {
   const scroller = useRef<HTMLDivElement>(null)
@@ -181,6 +313,7 @@ export function Transcript({ feed, threadId }: { feed: ThreadFeed; threadId: str
     [feed.items, limit],
   )
   const hidden = feed.items.length - visible.length
+  const blocks = useMemo(() => toBlocks(visible), [visible])
 
   const jump = useCallback(() => {
     const node = scroller.current
@@ -275,26 +408,47 @@ export function Transcript({ feed, threadId }: { feed: ThreadFeed; threadId: str
             </button>
           ) : null}
 
-          {visible.map((message) => (
-            <MessageRow key={message.id} message={message} />
-          ))}
-
-          {feed.live.map((entry) =>
-            entry.kind === 'tool' ? (
-              <ToolRow key={entry.callId} name={entry.name ?? 'tool'} text={entry.text} live />
+          {blocks.map((block) =>
+            block.kind === 'user' ? (
+              <UserTurn key={block.message.id} message={block.message} />
             ) : (
-              <div className="msg msg-assistant" key={entry.callId}>
-                <div className="msg-meta">
-                  <span className="msg-who">Capy</span>
+              <AgentTurn key={block.key} messages={block.messages} />
+            ),
+          )}
+
+          {feed.live.length ? (
+            <div className="turn" data-live="true">
+              <CapyCmark size={22} />
+              <div className="turn-body">
+                <div className="turn-head">
+                  <span className="turn-who">Capy</span>
                   <span className="status status-working" style={{ fontSize: 'var(--fs-2xs)' }}>
                     <span className="dot" /> writing
                   </span>
                 </div>
-                <Markdown text={entry.text} />
-                <span className="caret" aria-hidden="true" />
+                {groupTurn(
+                  feed.live.map((entry, index) => ({
+                    id: entry.callId,
+                    source: entry.kind === 'tool' ? ('tool' as const) : ('assistant' as const),
+                    tool: entry.name,
+                    text: entry.text,
+                    createdAt: undefined,
+                    model: undefined,
+                    _i: index,
+                  })) as unknown as Message[],
+                ).map((part, index) =>
+                  part.kind === 'run' ? (
+                    <ToolRun key={`live-run-${index}`} items={part.items} live />
+                  ) : (
+                    <div key={`live-${index}`}>
+                      <Markdown text={part.message.text} />
+                      <span className="caret" aria-hidden="true" />
+                    </div>
+                  ),
+                )}
               </div>
-            ),
-          )}
+            </div>
+          ) : null}
 
           {feed.error ? (
             <div className="banner banner-bad" style={{ margin: 0 }}>

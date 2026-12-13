@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import './tokens.css'
+import './craft.css'
 import { ServiceWorker } from '@/components/ServiceWorker'
 
 export const metadata: Metadata = {

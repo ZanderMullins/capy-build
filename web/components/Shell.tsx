@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useApp } from '@/lib/store'
 import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
-import { CapyMark } from './Brand'
+import { CapyCmark, CapyMark } from './Brand'
 import { Icon, type IconName } from './Icon'
 import { CommandPalette } from './CommandPalette'
 import { ShortcutSheet } from './ShortcutSheet'
@@ -445,11 +445,11 @@ function LeftRail({
   return (
     <aside className="rail-left" data-sheet={sheet} aria-label="Conversations">
       <div className="sb-head">
-        <Link href="/home" className="sb-brand" onClick={onNavigate} title="Capy Build">
-          <CapyMark size={22} />
-          <span className="sb-brand-text">
-            <span className="sb-brand-name">Capy Build</span>
-            <span className="sb-brand-ws">{localMode ? 'Local workspace' : 'Workspace'}</span>
+        <Link href="/home" className="brand-link" onClick={onNavigate} title="Capy Build">
+          <CapyCmark size={24} />
+          <span className="brand-lockup">
+            <span className="brand-name">Capy Build</span>
+            <span className="brand-sub">{localMode ? 'Local workspace' : 'Workspace'}</span>
           </span>
         </Link>
         <button

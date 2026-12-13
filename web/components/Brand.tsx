@@ -17,6 +17,26 @@ export function CapyMark({ size = 22, className = '' }: { size?: number; classNa
   )
 }
 
+/** The signature mark: a warm squircle with the muzzle notch. */
+export function CapyCmark({
+  size = 22,
+  flat = false,
+  className = '',
+}: {
+  size?: number
+  flat?: boolean
+  className?: string
+}) {
+  return (
+    <span
+      className={`cmark ${className}`.trim()}
+      data-flat={flat ? 'true' : undefined}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    />
+  )
+}
+
 export function CapyMascot({ size = 36, className = '' }: { size?: number; className?: string }) {
   return (
     <img

@@ -116,13 +116,14 @@ export default function BuildsPage() {
         </label>
       </div>
 
-      <div className="list">
-        <div className="list-head">
-          <span style={{ flex: 1 }}>Build</span>
-          <span style={{ width: 120 }}>Project</span>
-          <span style={{ width: 92, textAlign: 'right' }}>Spend</span>
-          <span style={{ width: 76, textAlign: 'right' }}>Updated</span>
-          <span style={{ width: 86 }}>Status</span>
+      <div className="data-table builds">
+        <div className="data-head">
+          <span />
+          <span>Build</span>
+          <span>Project</span>
+          <span style={{ textAlign: 'right' }}>Spend</span>
+          <span style={{ textAlign: 'right' }}>Updated</span>
+          <span>Status</span>
         </div>
         {loading && !rows.length ? <RowSkeleton rows={6} /> : null}
         {rows.map((thread, index) => {
@@ -131,30 +132,37 @@ export default function BuildsPage() {
             <Link
               key={thread.id}
               href={`/builds/${thread.id}`}
-              className="list-row"
+              className="data-row"
               data-list-index={index}
               data-active={index === activeIndex}
               onMouseEnter={() => setActiveIndex(index)}
             >
-              <span className="build-avatar">
-                <Icon name={thread.status === 'failed' ? 'x' : thread.status === 'working' ? 'bolt' : 'layers'} size={11} />
+              <span
+                className="row-glyph"
+                data-state={
+                  thread.status === 'working'
+                    ? 'working'
+                    : thread.status === 'failed'
+                      ? 'failed'
+                      : thread.status === 'waiting'
+                        ? 'waiting'
+                        : 'idle'
+                }
+              >
+                <Icon name={thread.status === 'failed' ? 'x' : thread.status === 'working' ? 'bolt' : 'layers'} size={13} />
               </span>
               <span className="list-main">
                 <span className="list-title">{thread.title ?? 'Untitled build'}</span>
                 <span className="list-sub">
-                  {thread.lastModelId ?? 'default model'} · created {relativeTime(thread.createdAt)}
+                  <span>{thread.lastModelId ?? 'default model'}</span>
+                  <span className="sep" />
+                  <span>created {relativeTime(thread.createdAt)}</span>
                 </span>
               </span>
-              <span className="tiny faint truncate" style={{ width: 120 }}>
-                {project?.name ?? '—'}
-              </span>
-              <span className="mono" style={{ width: 92, textAlign: 'right' }}>
-                {money(creditsToDollars(thread.usage?.totalCredits ?? 0))}
-              </span>
-              <span className="tiny faint nowrap" style={{ width: 76, textAlign: 'right' }}>
-                {relativeTime(thread.lastActivityAt ?? thread.updatedAt)}
-              </span>
-              <span style={{ width: 86 }}>
+              <span className="cell-soft">{project?.name ?? '—'}</span>
+              <span className="cell-num">{money(creditsToDollars(thread.usage?.totalCredits ?? 0))}</span>
+              <span className="cell-when">{relativeTime(thread.lastActivityAt ?? thread.updatedAt)}</span>
+              <span>
                 <StatusPill status={thread.status} />
               </span>
             </Link>

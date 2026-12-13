@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/lib/store'
 import type { Delivery, MachineSize } from '@/lib/types'
 import { api } from '@/lib/api'
@@ -67,11 +67,21 @@ export function ChatBar({
     return thread?.usage?.totalCredits ?? 0
   })
 
+  const threadMessages = useApp((state) => {
+    const id = state.activeThreadId
+    return id ? (state.feeds[id]?.items.length ?? 0) : 0
+  })
+
   const [text, setText] = useState('')
   const draftThread = useRef<string | null>(null)
   const [delivery, setDelivery] = useState<Delivery>('interrupt')
   const [modelId, setModelId] = useState('')
   const [menu, setMenu] = useState<'model' | 'device' | 'mode' | 'usage' | null>(null)
+  const estimate = useMemo(() => {
+    if (!text.trim() || text.length < 24) return null
+    const perMessage = threadCost > 0 && threadMessages > 0 ? threadCost / threadMessages : 0.02
+    return Math.max(0.01, perMessage * Math.min(2.5, 0.6 + text.length / 700))
+  }, [text, threadCost, threadMessages])
   const [files, setFiles] = useState<Array<{ fileId: string; name: string }>>([])
   const [uploading, setUploading] = useState(false)
   const [queued, setQueued] = useState<OutboxItem[]>([])
@@ -266,15 +276,14 @@ export function ChatBar({
           }}
         />
 
-        {files.length ? (
-          <div className="row" style={{ flexWrap: 'wrap', gap: 4, padding: '0 10px 6px' }}>
+        {files.length || estimate !== null ? (
+          <div className="composer-chips">
             {files.map((file) => (
-              <span className="chip" key={file.fileId}>
+              <span className="attach-chip" key={file.fileId}>
                 <Icon name="paperclip" size={11} />
-                {file.name}
+                <span className="nm">{file.name}</span>
                 <button
-                  className="code-copy"
-                  style={{ padding: 0, marginLeft: 2 }}
+                  type="button"
                   aria-label={`Remove ${file.name}`}
                   onClick={() => setFiles((current) => current.filter((entry) => entry.fileId !== file.fileId))}
                 >
@@ -282,6 +291,12 @@ export function ChatBar({
                 </button>
               </span>
             ))}
+            {estimate !== null ? (
+              <span className="ctx-chip" data-warm="true" title="Estimated spend for this message, from this thread's own cost per message">
+                <Icon name="gauge" size={11} />
+                est. <b>{money(estimate)}</b>
+              </span>
+            ) : null}
           </div>
         ) : null}
 
@@ -313,6 +328,7 @@ export function ChatBar({
           {showDelivery ? (
             <button
               className="pill-btn"
+              data-warm={mode.id === 'interrupt' ? 'true' : undefined}
               type="button"
               aria-pressed={menu === 'mode'}
               onClick={() => setMenu(menu === 'mode' ? null : 'mode')}
