@@ -103,12 +103,14 @@ function MessageRow({ message }: { message: Message }) {
 export function Transcript({ feed, onLoadOlder }: { feed: ThreadFeed; onLoadOlder?: () => void }) {
   const scroller = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
+  const [atBottom, setAtBottom] = useState(true)
 
   useEffect(() => {
     const node = scroller.current
     if (!node) return
     const onScroll = () => {
       pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 120
+      setAtBottom(pinned.current)
     }
     node.addEventListener('scroll', onScroll, { passive: true })
     return () => node.removeEventListener('scroll', onScroll)
@@ -119,8 +121,17 @@ export function Transcript({ feed, onLoadOlder }: { feed: ThreadFeed; onLoadOlde
     if (node && pinned.current) node.scrollTop = node.scrollHeight
   }, [feed.items.length, feed.live])
 
+  const jump = () => {
+    const node = scroller.current
+    if (!node) return
+    node.scrollTop = node.scrollHeight
+    pinned.current = true
+    setAtBottom(true)
+  }
+
   return (
-    <div className="transcript" ref={scroller}>
+    <div className="transcript-wrap">
+      <div className="transcript" ref={scroller}>
       {feed.loading ? <div className="transcript-empty">Loading transcript…</div> : null}
 
       {!feed.loading && feed.items.length === 0 && feed.live.length === 0 ? (
@@ -165,6 +176,12 @@ export function Transcript({ feed, onLoadOlder }: { feed: ThreadFeed; onLoadOlde
         <div className="transcript-error">
           <strong>Stream stopped.</strong> {feed.error}
         </div>
+      ) : null}
+      </div>
+      {!atBottom ? (
+        <button className="jump-button" type="button" onClick={jump} title="Jump to the newest message">
+          <Icon name="arrow" size={15} style={{ transform: 'rotate(90deg)' }} />
+        </button>
       ) : null}
     </div>
   )

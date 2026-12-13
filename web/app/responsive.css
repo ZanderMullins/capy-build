@@ -968,3 +968,99 @@
   padding: 7px 6px 0;
   gap: 10px;
 }
+
+
+/* ---------- thread start, run timer, jump ---------- */
+
+.transcript-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.transcript-wrap .transcript {
+  flex: 1;
+}
+
+.jump-button {
+  position: absolute;
+  right: 22px;
+  bottom: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  border: 1px solid var(--glass-line-strong);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.9);
+  animation: enter 180ms var(--ease);
+}
+
+.thread-start {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 24px;
+  animation: enter 300ms var(--ease);
+}
+
+.thread-start .capy-art {
+  width: 132px;
+  max-height: 168px;
+  object-fit: contain;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.4));
+}
+
+.thread-start h2 {
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.thread-start p {
+  max-width: 420px;
+  font-size: 13px;
+}
+
+.thread-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+  max-width: 620px;
+}
+
+.tool-menu-head {
+  padding: 8px 10px 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--faint);
+}
+
+@media (max-width: 720px) {
+  .thread-start .capy-art {
+    width: 104px;
+  }
+
+  .thread-start h2 {
+    font-size: 16px;
+  }
+
+  .jump-button {
+    right: 14px;
+  }
+}
+

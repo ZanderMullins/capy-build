@@ -89,7 +89,14 @@ export const api = {
           model: input.modelId ? { modelId: input.modelId } : undefined,
         }),
       }),
-    send: (id: string, text: string, delivery: Delivery, modelId?: string | null, editOf?: string | null) =>
+    send: (
+      id: string,
+      text: string,
+      delivery: Delivery,
+      modelId?: string | null,
+      editOf?: string | null,
+      files?: Array<{ fileId: string; name: string }>,
+    ) =>
       call<{ id: string }>(`/threads/${id}/message`, {
         method: 'POST',
         body: JSON.stringify({
@@ -98,6 +105,7 @@ export const api = {
           clientKey: crypto.randomUUID(),
           model: modelId ? { modelId } : undefined,
           editOf: editOf ?? undefined,
+          files: files?.length ? files : undefined,
         }),
       }),
     versions: (id: string, eventId: string) =>
@@ -124,6 +132,16 @@ export const api = {
   },
   models: {
     list: () => call<ModelList>('/models'),
+  },
+  files: {
+    upload: async (files: FileList | File[]): Promise<Array<{ fileId: string; name: string }>> => {
+      const form = new FormData()
+      for (const file of Array.from(files)) form.append('file', file)
+      const response = await fetch('/api/files', { method: 'POST', body: form })
+      const body = (await response.json()) as { files?: Array<{ fileId: string; name: string }>; error?: string }
+      if (!response.ok) throw new ApiError(response.status, 'capy/UploadFailed', body.error ?? 'Upload failed')
+      return body.files ?? []
+    },
   },
   usage: {
     balance: () => call<UsageBalance>('/usage/balance'),

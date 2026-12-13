@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
 import { useApp } from '@/lib/store'
 import { Composer } from './Composer'
-import { CapyFaceImg } from './Brand'
+import { CapyArt, CapyFaceImg } from './Brand'
 import { Icon } from './Icon'
 import { Inspector } from './Inspector'
 import { StatusPill } from './StatusPill'
@@ -24,6 +24,24 @@ export function ThreadView({ threadId }: { threadId: string }) {
   const threshold = useApp((state) => state.settings.costAlertThreshold)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [runStartedAt, setRunStartedAt] = useState<number | null>(null)
+  const [now, setNow] = useState(Date.now())
+
+  useEffect(() => {
+    if (!feed?.running) {
+      setRunStartedAt(null)
+      return undefined
+    }
+    setRunStartedAt((current) => current ?? Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [feed?.running])
+
+  const elapsed = useMemo(() => {
+    if (!runStartedAt) return null
+    const seconds = Math.max(0, Math.round((now - runStartedAt) / 1000))
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+  }, [runStartedAt, now])
 
   useEffect(() => {
     if (!feed) void openThread(threadId)
@@ -87,6 +105,12 @@ export function ThreadView({ threadId }: { threadId: string }) {
             ) : (
               <span className="chip">{feed.connection}</span>
             )}
+            {elapsed ? (
+              <span className="chip chip-live">
+                <Icon name="clock" size={11} />
+                {elapsed}
+              </span>
+            ) : null}
             <span className="chip">{thread?.lastModelId ?? 'default model'}</span>
             <span className={`chip${overThreshold ? ' chip-warn' : ''}`}>{money(cost)}</span>
             <span className="muted small">updated {relativeTime(thread?.lastActivityAt ?? thread?.updatedAt)}</span>
@@ -115,7 +139,33 @@ export function ThreadView({ threadId }: { threadId: string }) {
 
       <div className="detail-body">
         <div className="detail-main">
-          <Transcript feed={feed} />
+          {feed.items.length === 0 && !feed.loading ? (
+            <div className="thread-start">
+              <CapyArt />
+              <h2>This thread is waiting for its first message</h2>
+              <p className="muted">
+                It has a machine and a model. Give it a job — or start from one of these.
+              </p>
+              <div className="thread-start-actions">
+                {[
+                  'Read this repository and tell me what it does.',
+                  'Run the test suite and fix whatever fails.',
+                  'What is the smallest useful thing to ship today?',
+                ].map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="suggestion"
+                    onClick={() => window.dispatchEvent(new CustomEvent('capy:insert-prompt', { detail: prompt }))}
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <Transcript feed={feed} />
+          )}
           <Composer />
         </div>
         {inspectorOpen ? <Inspector threadId={threadId} /> : null}

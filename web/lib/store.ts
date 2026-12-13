@@ -97,7 +97,7 @@ interface State {
   refreshThreads: (silent?: boolean) => Promise<void>
   openThread: (threadId: string) => Promise<void>
   closeThread: () => void
-  send: (text: string, delivery: Delivery, modelId?: string | null) => Promise<void>
+  send: (text: string, delivery: Delivery, modelId?: string | null, files?: Array<{ fileId: string; name: string }>) => Promise<void>
   interrupt: () => Promise<void>
   stopThread: () => Promise<void>
   renameThread: (threadId: string, title: string) => Promise<void>
@@ -372,12 +372,12 @@ export const useApp = create<State>()((set, get) => ({
     set({ activeThreadId: null })
   },
 
-  send: async (text, delivery, modelId) => {
+  send: async (text, delivery, modelId, files) => {
     const threadId = get().activeThreadId
-    if (!threadId || !text.trim()) return
+    if (!threadId || (!text.trim() && !files?.length)) return
     set({ sending: true })
     try {
-      await api.threads.send(threadId, text, delivery, modelId ?? null)
+      await api.threads.send(threadId, text, delivery, modelId ?? null, null, files)
       const page = await api.threads.messages(threadId, { limit: 100 })
       set((state) => ({
         sending: false,

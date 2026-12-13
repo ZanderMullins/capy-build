@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/lib/store'
 import type { Delivery } from '@/lib/types'
 import { money } from '@/lib/format'
+import { api } from '@/lib/api'
 import { CapyFaceImg } from './Brand'
 import { Icon } from './Icon'
 
@@ -33,12 +34,18 @@ export function Composer() {
     (state) => state.threads.find((thread) => thread.id === state.activeThreadId)?.lastModelId ?? null,
   )
   const balance = useApp((state) => state.balance)
+  const toast = useApp((state) => state.toast)
   const registry = useApp((state) => state.registry)
 
   const [text, setText] = useState('')
   const [delivery, setDelivery] = useState<Delivery>('interrupt')
   const [modelId, setModelId] = useState('')
   const [menu, setMenu] = useState<'model' | 'tools' | null>(null)
+  const [files, setFiles] = useState<Array<{ fileId: string; name: string }>>([])
+  const [uploading, setUploading] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  const slash = text.startsWith('/')
+  const slashQuery = slash ? text.slice(1).trim().toLowerCase() : ''
   const area = useRef<HTMLTextAreaElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
 
@@ -77,10 +84,34 @@ export function Composer() {
 
   const submit = () => {
     const body = text.trim()
-    if (!body || sending) return
+    if ((!body && !files.length) || sending) return
+    const attached = files
     setText('')
-    void send(body, delivery, modelId || null)
+    setFiles([])
+    void send(body, delivery, modelId || null, attached.length ? attached : undefined)
   }
+
+  const upload = async (list: FileList | null) => {
+    if (!list?.length) return
+    setUploading(true)
+    try {
+      const uploaded = await api.files.upload(list)
+      setFiles((current) => [...current, ...uploaded])
+    } catch (error) {
+      toast('bad', 'Upload failed', error instanceof Error ? error.message : String(error))
+    }
+    setUploading(false)
+  }
+
+  const COMMANDS = [
+    { id: 'attach', label: 'Attach files', hint: 'upload', run: () => picker.current?.click() },
+    { id: 'stop', label: 'Stop this run', hint: 'interrupt', run: () => void interrupt() },
+    { id: 'clear', label: 'Clear the composer', hint: 'reset', run: () => setText('') },
+    { id: 'new', label: 'Start a new build', hint: 'navigate', run: () => { window.location.href = '/new' } },
+    { id: 'armor', label: 'Open token armor', hint: 'navigate', run: () => { window.location.href = '/armor' } },
+    { id: 'issues', label: 'Open issues', hint: 'navigate', run: () => { window.location.href = '/issues' } },
+  ].filter((command) => !slashQuery || command.label.toLowerCase().includes(slashQuery));
+
 
   const modelLabel = models.find((model) => model.id === (modelId || threadModel))?.name ?? 'Auto'
 
@@ -128,8 +159,24 @@ export function Composer() {
 
         <div className="composer-toolbar">
           <div className="toolbar-left">
-            <button className="tool" type="button" title="Attach files (coming soon)" disabled>
-              <Icon name="paperclip" size={16} />
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              hidden
+              onChange={(event) => {
+                void upload(event.target.files)
+                event.target.value = ''
+              }}
+            />
+            <button
+              className="tool"
+              type="button"
+              title="Attach files"
+              onClick={() => picker.current?.click()}
+              disabled={uploading}
+            >
+              <Icon name={uploading ? 'refresh' : 'paperclip'} size={16} className={uploading ? 'pulse' : undefined} />
             </button>
 
             <button
@@ -192,6 +239,26 @@ export function Composer() {
             )}
           </div>
         </div>
+
+        {slash && COMMANDS.length ? (
+          <div className="tool-menu">
+            <div className="tool-menu-head">Commands</div>
+            {COMMANDS.map((command) => (
+              <button
+                key={command.id}
+                type="button"
+                className="tool-menu-item"
+                onClick={() => {
+                  setText('')
+                  command.run()
+                }}
+              >
+                <span>/{command.id}</span>
+                <span className="muted small">{command.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {menu === 'model' ? (
           <div className="tool-menu">
