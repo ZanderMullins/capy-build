@@ -93,7 +93,23 @@ interface CapyBridge {
     onCommand: (cb: (command: string) => void) => () => void
     onOpenThread: (cb: (threadId: string) => void) => () => void
   }
+  updates: {
+    status: () => Promise<unknown>
+    check: () => Promise<unknown>
+    install: () => Promise<unknown>
+    onStatus: (cb: (status: UpdateStatus) => void) => () => void
+  }
 }
+
+export type UpdateStatus =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'available'; version: string; notes?: string }
+  | { state: 'downloading'; percent: number }
+  | { state: 'ready'; version: string }
+  | { state: 'error'; message: string }
+  | { state: 'current'; version: string }
+  | { state: 'disabled'; reason: string }
 
 declare global {
   interface Window {

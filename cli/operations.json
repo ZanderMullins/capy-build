@@ -1,0 +1,2011 @@
+{
+ "title": "Capy API",
+ "version": "1.0.0",
+ "generatedAt": "2026-12-13T07:51:01.948Z",
+ "operations": [
+  {
+   "id": "attachments.download",
+   "method": "GET",
+   "path": "/threads/{threadId}/attachments/{fileId}/download",
+   "tag": "attachments",
+   "summary": "Download attachment",
+   "pathParams": [
+    "threadId",
+    "fileId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AttachmentDownloadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "attachments.list",
+   "method": "GET",
+   "path": "/threads/{threadId}/attachments",
+   "tag": "attachments",
+   "summary": "List thread attachments",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [
+    "after",
+    "before",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadAttachmentPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.cancelBatch",
+   "method": "POST",
+   "path": "/automations/{automationId}/batches/{batchId}/cancel",
+   "tag": "automations",
+   "summary": "Cancel batch",
+   "pathParams": [
+    "automationId",
+    "batchId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationWebhookBatchEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.cancelRun",
+   "method": "POST",
+   "path": "/automations/{automationId}/runs/{runId}/cancel",
+   "tag": "automations",
+   "summary": "Cancel automation run",
+   "pathParams": [
+    "automationId",
+    "runId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationRunEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.create",
+   "method": "POST",
+   "path": "/automations",
+   "tag": "automations",
+   "summary": "Create automation",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateAutomationRequest",
+   "bodyRequired": true,
+   "response": "Types.AutomationCreatedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.delete",
+   "method": "POST",
+   "path": "/automations/{automationId}/delete",
+   "tag": "automations",
+   "summary": "Delete automation",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.disable",
+   "method": "POST",
+   "path": "/automations/{automationId}/disable",
+   "tag": "automations",
+   "summary": "Disable automation",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.enable",
+   "method": "POST",
+   "path": "/automations/{automationId}/enable",
+   "tag": "automations",
+   "summary": "Enable automation",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.flushBatch",
+   "method": "POST",
+   "path": "/automations/{automationId}/batches/{batchId}/flush",
+   "tag": "automations",
+   "summary": "Flush batch",
+   "pathParams": [
+    "automationId",
+    "batchId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationWebhookBatchEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.get",
+   "method": "GET",
+   "path": "/automations/{automationId}",
+   "tag": "automations",
+   "summary": "Get automation",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.list",
+   "method": "GET",
+   "path": "/automations",
+   "tag": "automations",
+   "summary": "List automations",
+   "pathParams": [],
+   "query": [
+    "projectId",
+    "projectIds",
+    "projectIdsNot",
+    "enabled",
+    "createdFrom",
+    "createdTo",
+    "limit",
+    "cursor"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.listBatches",
+   "method": "GET",
+   "path": "/automations/{automationId}/batches",
+   "tag": "automations",
+   "summary": "List batches",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [
+    "limit",
+    "cursor",
+    "status"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationWebhookBatchPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.listRuns",
+   "method": "GET",
+   "path": "/automations/{automationId}/runs",
+   "tag": "automations",
+   "summary": "List automation runs",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationRunPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.restore",
+   "method": "POST",
+   "path": "/automations/{automationId}/restore",
+   "tag": "automations",
+   "summary": "Restore automation",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.rotateWebhook",
+   "method": "POST",
+   "path": "/automations/{automationId}/webhook/rotate",
+   "tag": "automations",
+   "summary": "Rotate automation webhook URL",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AutomationWebhookRotatedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.trigger",
+   "method": "POST",
+   "path": "/automations/{automationId}/trigger",
+   "tag": "automations",
+   "summary": "Trigger automation",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.TriggerAutomationRequest",
+   "bodyRequired": true,
+   "response": "Types.AutomationRunEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "automations.update",
+   "method": "PATCH",
+   "path": "/automations/{automationId}",
+   "tag": "automations",
+   "summary": "Update automation",
+   "pathParams": [
+    "automationId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateAutomationRequest",
+   "bodyRequired": true,
+   "response": "Types.AutomationCreatedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "captains.addCrew",
+   "method": "POST",
+   "path": "/captains/{captainId}/crew",
+   "tag": "captains",
+   "summary": "Add crew",
+   "pathParams": [
+    "captainId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.AddCrewThreadRequest",
+   "bodyRequired": true,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "captains.create",
+   "method": "POST",
+   "path": "/captains",
+   "tag": "captains",
+   "summary": "Create Captain",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateCaptainRequest",
+   "bodyRequired": true,
+   "response": "Types.CaptainEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "captains.crew",
+   "method": "GET",
+   "path": "/captains/{captainId}/crew",
+   "tag": "captains",
+   "summary": "List Captain crew",
+   "pathParams": [
+    "captainId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.CrewListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "captains.digest",
+   "method": "GET",
+   "path": "/captains/{captainId}/digest",
+   "tag": "captains",
+   "summary": "Get Captain digest",
+   "pathParams": [
+    "captainId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.CaptainDigestEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "captains.get",
+   "method": "GET",
+   "path": "/captains/{captainId}",
+   "tag": "captains",
+   "summary": "Get Captain",
+   "pathParams": [
+    "captainId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.CaptainEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "captains.list",
+   "method": "GET",
+   "path": "/captains",
+   "tag": "captains",
+   "summary": "List Captains",
+   "pathParams": [],
+   "query": [
+    "limit",
+    "cursor"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.CaptainListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "captains.removeCrew",
+   "method": "DELETE",
+   "path": "/captains/{captainId}/crew/{threadId}",
+   "tag": "captains",
+   "summary": "Remove crew",
+   "pathParams": [
+    "captainId",
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "docks.list",
+   "method": "GET",
+   "path": "/docks",
+   "tag": "docks",
+   "summary": "List docks",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.PublicDockListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "files.upload",
+   "method": "POST",
+   "path": "/files",
+   "tag": "files",
+   "summary": "Upload files",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.UploadFilesRequest",
+   "bodyRequired": true,
+   "response": "Types.FileUploadTargetsEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "folders.file",
+   "method": "POST",
+   "path": "/folders/{folderId}/threads",
+   "tag": "folders",
+   "summary": "File threads in folder",
+   "pathParams": [
+    "folderId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.FileThreadsRequest",
+   "bodyRequired": true,
+   "response": "Types.FileThreadsResultEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "folders.list",
+   "method": "GET",
+   "path": "/folders",
+   "tag": "folders",
+   "summary": "List folders",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.FolderListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "folders.threads",
+   "method": "GET",
+   "path": "/folders/{folderId}/threads",
+   "tag": "folders",
+   "summary": "List folder threads",
+   "pathParams": [
+    "folderId"
+   ],
+   "query": [
+    "after",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.FolderThreadPage",
+   "deprecated": false
+  },
+  {
+   "id": "folders.unfile",
+   "method": "DELETE",
+   "path": "/folders/{folderId}/threads",
+   "tag": "folders",
+   "summary": "Unfile threads from folder",
+   "pathParams": [
+    "folderId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.FileThreadsRequest",
+   "bodyRequired": true,
+   "response": "Types.FileThreadsResultEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.comment",
+   "method": "POST",
+   "path": "/issues/{code}/comments",
+   "tag": "issues",
+   "summary": "Comment on issue",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.CommentIssueRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueCommentEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.comments",
+   "method": "GET",
+   "path": "/issues/{code}/comments",
+   "tag": "issues",
+   "summary": "List issue comments",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueCommentListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.create",
+   "method": "POST",
+   "path": "/issues",
+   "tag": "issues",
+   "summary": "Create issue",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateIssueRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueDetailEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.createLabel",
+   "method": "POST",
+   "path": "/issue-labels",
+   "tag": "issues",
+   "summary": "Create issue label",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateIssueLabelRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueLabelEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.createState",
+   "method": "POST",
+   "path": "/issue-states",
+   "tag": "issues",
+   "summary": "Create issue state",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateIssueStateRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueStateListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.deleteLabel",
+   "method": "DELETE",
+   "path": "/issue-labels/{labelId}",
+   "tag": "issues",
+   "summary": "Delete issue label",
+   "pathParams": [
+    "labelId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueLabelListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.deleteState",
+   "method": "DELETE",
+   "path": "/issue-states/{stateId}",
+   "tag": "issues",
+   "summary": "Delete issue state",
+   "pathParams": [
+    "stateId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.DeleteIssueStateRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueStateListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.fileDownload",
+   "method": "GET",
+   "path": "/issues/{code}/files/{fileId}/download",
+   "tag": "issues",
+   "summary": "Download issue file",
+   "pathParams": [
+    "code",
+    "fileId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AttachmentDownloadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.get",
+   "method": "GET",
+   "path": "/issues/{code}",
+   "tag": "issues",
+   "summary": "Get issue",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueDetailEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.labels",
+   "method": "GET",
+   "path": "/issue-labels",
+   "tag": "issues",
+   "summary": "List issue labels",
+   "pathParams": [],
+   "query": [
+    "search",
+    "limit",
+    "cursor"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueLabelListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.link",
+   "method": "POST",
+   "path": "/issues/{code}/links",
+   "tag": "issues",
+   "summary": "Link pull request or thread",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.IssueLinkRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueDetailEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.list",
+   "method": "GET",
+   "path": "/issues",
+   "tag": "issues",
+   "summary": "List issues",
+   "pathParams": [],
+   "query": [
+    "projectId",
+    "projectIds",
+    "projectIdsNot",
+    "status",
+    "stateIds",
+    "stateIdsNot",
+    "priorities",
+    "prioritiesNot",
+    "match",
+    "assignee",
+    "assigneeNot",
+    "creator",
+    "creatorNot",
+    "subscribed",
+    "subscribedNot",
+    "mentioned",
+    "mentionedNot",
+    "labelIds",
+    "labelMatch",
+    "parent",
+    "due",
+    "dueFrom",
+    "dueTo",
+    "dueNot",
+    "today",
+    "hasPullRequest",
+    "relations",
+    "excludedRelations",
+    "search",
+    "order",
+    "direction",
+    "limit",
+    "cursor"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssuePageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.prefix",
+   "method": "GET",
+   "path": "/issue-prefix",
+   "tag": "issues",
+   "summary": "Get issue prefix",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssuePrefixEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.relate",
+   "method": "POST",
+   "path": "/issues/{code}/relations",
+   "tag": "issues",
+   "summary": "Relate issues",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.RelateIssueRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueDetailEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.relations",
+   "method": "GET",
+   "path": "/issues/{code}/relations",
+   "tag": "issues",
+   "summary": "List issue relations",
+   "pathParams": [
+    "code"
+   ],
+   "query": [
+    "offset",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueRelationPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.reorderStates",
+   "method": "PUT",
+   "path": "/issue-states/order",
+   "tag": "issues",
+   "summary": "Reorder issue states",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.ReorderIssueStatesRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueStateListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.setDefaultState",
+   "method": "PUT",
+   "path": "/issue-states/{stateId}/default",
+   "tag": "issues",
+   "summary": "Set default issue state",
+   "pathParams": [
+    "stateId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueStateListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.setPrefix",
+   "method": "PUT",
+   "path": "/issue-prefix",
+   "tag": "issues",
+   "summary": "Set issue prefix",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.SetIssuePrefixRequest",
+   "bodyRequired": true,
+   "response": "Types.IssuePrefixEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.states",
+   "method": "GET",
+   "path": "/issue-states",
+   "tag": "issues",
+   "summary": "List issue states",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueStateListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.timeline",
+   "method": "GET",
+   "path": "/issues/{code}/timeline",
+   "tag": "issues",
+   "summary": "List issue timeline",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.IssueTimelineEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.unlink",
+   "method": "DELETE",
+   "path": "/issues/{code}/links",
+   "tag": "issues",
+   "summary": "Unlink pull request or thread",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.IssueLinkRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueDetailEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.unrelate",
+   "method": "DELETE",
+   "path": "/issues/{code}/relations",
+   "tag": "issues",
+   "summary": "Remove issue relation",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UnrelateIssueRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueDetailEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.update",
+   "method": "PATCH",
+   "path": "/issues/{code}",
+   "tag": "issues",
+   "summary": "Update issue",
+   "pathParams": [
+    "code"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateIssueRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueDetailEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.updateLabel",
+   "method": "PATCH",
+   "path": "/issue-labels/{labelId}",
+   "tag": "issues",
+   "summary": "Update issue label",
+   "pathParams": [
+    "labelId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateIssueLabelRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueLabelListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "issues.updateState",
+   "method": "PATCH",
+   "path": "/issue-states/{stateId}",
+   "tag": "issues",
+   "summary": "Update issue state",
+   "pathParams": [
+    "stateId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateIssueStateRequest",
+   "bodyRequired": true,
+   "response": "Types.IssueStateListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "messages.cancel",
+   "method": "POST",
+   "path": "/threads/{threadId}/messages/{eventId}/cancel",
+   "tag": "messages",
+   "summary": "Cancel queued message",
+   "pathParams": [
+    "threadId",
+    "eventId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.CancelMessageOutcomeEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "messages.interrupt",
+   "method": "POST",
+   "path": "/threads/{threadId}/interrupt",
+   "tag": "messages",
+   "summary": "Interrupt thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.AdmitReceiptEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "messages.list",
+   "method": "GET",
+   "path": "/threads/{threadId}/messages",
+   "tag": "messages",
+   "summary": "List thread messages",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [
+    "after",
+    "before",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.TranscriptPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "messages.send",
+   "method": "POST",
+   "path": "/threads/{threadId}/message",
+   "tag": "messages",
+   "summary": "Send message",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.SendMessageRequest",
+   "bodyRequired": true,
+   "response": "Types.AdmitReceiptEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "messages.sendNow",
+   "method": "POST",
+   "path": "/threads/{threadId}/messages/{eventId}/send-now",
+   "tag": "messages",
+   "summary": "Send queued message now",
+   "pathParams": [
+    "threadId",
+    "eventId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.SendNowOutcomeEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "messages.versions",
+   "method": "GET",
+   "path": "/threads/{threadId}/messages/{eventId}/versions",
+   "tag": "messages",
+   "summary": "List message versions",
+   "pathParams": [
+    "threadId",
+    "eventId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.MessageVersionsEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "models.list",
+   "method": "GET",
+   "path": "/models",
+   "tag": "models",
+   "summary": "List models",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ModelListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "projects.deleteEnvironmentVariables",
+   "method": "DELETE",
+   "path": "/projects/{projectId}/environment-variables",
+   "tag": "projects",
+   "summary": "Delete environment variables",
+   "pathParams": [
+    "projectId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.DeleteEnvironmentVariablesRequest",
+   "bodyRequired": true,
+   "response": "Types.EnvironmentVariableListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "projects.get",
+   "method": "GET",
+   "path": "/projects/{projectId}",
+   "tag": "projects",
+   "summary": "Get project",
+   "pathParams": [
+    "projectId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ProjectEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "projects.list",
+   "method": "GET",
+   "path": "/projects",
+   "tag": "projects",
+   "summary": "List projects",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ProjectListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "projects.listEnvironmentVariables",
+   "method": "GET",
+   "path": "/projects/{projectId}/environment-variables",
+   "tag": "projects",
+   "summary": "List environment variables",
+   "pathParams": [
+    "projectId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.EnvironmentVariableListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "projects.setEnvironmentVariables",
+   "method": "PUT",
+   "path": "/projects/{projectId}/environment-variables",
+   "tag": "projects",
+   "summary": "Set environment variables",
+   "pathParams": [
+    "projectId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.SetEnvironmentVariablesRequest",
+   "bodyRequired": true,
+   "response": "Types.EnvironmentVariableListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.createIgnorePaths",
+   "method": "POST",
+   "path": "/review-filters/ignore-paths",
+   "tag": "reviewFilters",
+   "summary": "Create ignore paths",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateReviewIgnorePathsRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewIgnorePathsEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.createRule",
+   "method": "POST",
+   "path": "/review-filters/rules",
+   "tag": "reviewFilters",
+   "summary": "Create rule",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateReviewFilterRuleRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewFilterRuleEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.deleteIgnorePaths",
+   "method": "DELETE",
+   "path": "/review-filters/ignore-paths/{id}",
+   "tag": "reviewFilters",
+   "summary": "Delete ignore paths",
+   "pathParams": [
+    "id"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewFilterDeletedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.deleteRule",
+   "method": "DELETE",
+   "path": "/review-filters/rules/{id}",
+   "tag": "reviewFilters",
+   "summary": "Delete rule",
+   "pathParams": [
+    "id"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewFilterDeletedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.listIgnorePaths",
+   "method": "GET",
+   "path": "/review-filters/ignore-paths",
+   "tag": "reviewFilters",
+   "summary": "List ignore paths",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewIgnorePathsListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.listRules",
+   "method": "GET",
+   "path": "/review-filters/rules",
+   "tag": "reviewFilters",
+   "summary": "List rules",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewFilterRuleListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.updateIgnorePaths",
+   "method": "PATCH",
+   "path": "/review-filters/ignore-paths/{id}",
+   "tag": "reviewFilters",
+   "summary": "Update ignore paths",
+   "pathParams": [
+    "id"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateReviewIgnorePathsRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewIgnorePathsEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewFilters.updateRule",
+   "method": "PATCH",
+   "path": "/review-filters/rules/{id}",
+   "tag": "reviewFilters",
+   "summary": "Update rule",
+   "pathParams": [
+    "id"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateReviewFilterRuleRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewFilterRuleEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewRules.create",
+   "method": "POST",
+   "path": "/review-rules",
+   "tag": "reviewRules",
+   "summary": "Create review rule",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateReviewRuleRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewRuleCreatedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewRules.get",
+   "method": "GET",
+   "path": "/review-rules/{id}",
+   "tag": "reviewRules",
+   "summary": "Get review rule",
+   "pathParams": [
+    "id"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewRuleReadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewRules.list",
+   "method": "GET",
+   "path": "/review-rules",
+   "tag": "reviewRules",
+   "summary": "List review rules",
+   "pathParams": [],
+   "query": [
+    "repo",
+    "cursor",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewRuleListEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewRules.remove",
+   "method": "DELETE",
+   "path": "/review-rules/{id}",
+   "tag": "reviewRules",
+   "summary": "Delete review rule",
+   "pathParams": [
+    "id"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewRuleUpdatedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviewRules.update",
+   "method": "PATCH",
+   "path": "/review-rules/{id}",
+   "tag": "reviewRules",
+   "summary": "Update review rule",
+   "pathParams": [
+    "id"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateReviewRuleRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewRuleUpdatedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.acceptBillingTransfer",
+   "method": "POST",
+   "path": "/review-billing-transfer/accept",
+   "tag": "reviews",
+   "summary": "Accept review billing transfer",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.ReviewBillingTransferRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewBillingTransferStateEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.billingTransfer",
+   "method": "GET",
+   "path": "/review-billing-transfer",
+   "tag": "reviews",
+   "summary": "Get review billing transfer",
+   "pathParams": [],
+   "query": [
+    "repo"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewBillingTransferStateEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.cancelBillingTransfer",
+   "method": "POST",
+   "path": "/review-billing-transfer/cancel",
+   "tag": "reviews",
+   "summary": "Cancel review billing transfer",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.ReviewBillingTransferRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewBillingTransferStateEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.configure",
+   "method": "PUT",
+   "path": "/review-settings",
+   "tag": "reviews",
+   "summary": "Configure review settings",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.ConfigureReviewRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewSettingsEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.declineBillingTransfer",
+   "method": "POST",
+   "path": "/review-billing-transfer/decline",
+   "tag": "reviews",
+   "summary": "Decline review billing transfer",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.ReviewBillingTransferRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewBillingTransferStateEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.offerBillingTransfer",
+   "method": "POST",
+   "path": "/review-billing-transfer/offer",
+   "tag": "reviews",
+   "summary": "Offer review billing transfer",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.OfferReviewBillingTransferRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewBillingTransferStateEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.pull",
+   "method": "GET",
+   "path": "/reviews/pulls",
+   "tag": "reviews",
+   "summary": "Get pull request review",
+   "pathParams": [],
+   "query": [
+    "repo",
+    "prNumber"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.PullReviewStateEncoded | null",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.round",
+   "method": "GET",
+   "path": "/reviews/rounds/{requestId}",
+   "tag": "reviews",
+   "summary": "Get review round",
+   "pathParams": [
+    "requestId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewRoundEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.settings",
+   "method": "GET",
+   "path": "/review-settings",
+   "tag": "reviews",
+   "summary": "Get review settings",
+   "pathParams": [],
+   "query": [
+    "repo"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ReviewSettingsEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.start",
+   "method": "POST",
+   "path": "/reviews",
+   "tag": "reviews",
+   "summary": "Start review",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.StartReviewRequest",
+   "bodyRequired": true,
+   "response": "Types.ReviewStartedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "reviews.updateFindingStatuses",
+   "method": "POST",
+   "path": "/reviews/findings/status",
+   "tag": "reviews",
+   "summary": "Update finding statuses",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.UpdateFindingStatusesRequest",
+   "bodyRequired": true,
+   "response": "Types.PullReviewStateEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "streams.subagent",
+   "method": "GET",
+   "path": "/subagents/{subagentId}/stream",
+   "tag": "streams",
+   "summary": "Stream subagent",
+   "pathParams": [
+    "subagentId"
+   ],
+   "query": [
+    "after",
+    "until"
+   ],
+   "header": [
+    "last-event-id"
+   ],
+   "body": null,
+   "bodyRequired": false,
+   "response": "unknown",
+   "deprecated": false
+  },
+  {
+   "id": "streams.task",
+   "method": "GET",
+   "path": "/tasks/{taskId}/stream",
+   "tag": "streams",
+   "summary": "Stream task",
+   "pathParams": [
+    "taskId"
+   ],
+   "query": [
+    "after",
+    "until"
+   ],
+   "header": [
+    "last-event-id"
+   ],
+   "body": null,
+   "bodyRequired": false,
+   "response": "unknown",
+   "deprecated": false
+  },
+  {
+   "id": "streams.thread",
+   "method": "GET",
+   "path": "/threads/{threadId}/stream",
+   "tag": "streams",
+   "summary": "Stream thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [
+    "after",
+    "until",
+    "frames"
+   ],
+   "header": [
+    "last-event-id"
+   ],
+   "body": null,
+   "bodyRequired": false,
+   "response": "unknown",
+   "deprecated": false
+  },
+  {
+   "id": "subagents.get",
+   "method": "GET",
+   "path": "/subagents/{subagentId}",
+   "tag": "subagents",
+   "summary": "Get subagent",
+   "pathParams": [
+    "subagentId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.SubagentEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "subagents.list",
+   "method": "GET",
+   "path": "/threads/{threadId}/subagents",
+   "tag": "subagents",
+   "summary": "List subagents",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [
+    "after",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.SubagentPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "subagents.messages",
+   "method": "GET",
+   "path": "/subagents/{subagentId}/messages",
+   "tag": "subagents",
+   "summary": "List subagent messages",
+   "pathParams": [
+    "subagentId"
+   ],
+   "query": [
+    "after",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.MessagePageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "tasks.get",
+   "method": "GET",
+   "path": "/tasks/{taskId}",
+   "tag": "tasks",
+   "summary": "Get task",
+   "pathParams": [
+    "taskId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.TaskEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "tasks.list",
+   "method": "GET",
+   "path": "/threads/{threadId}/tasks",
+   "tag": "tasks",
+   "summary": "List tasks",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [
+    "after",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.TaskPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "tasks.messages",
+   "method": "GET",
+   "path": "/tasks/{taskId}/messages",
+   "tag": "tasks",
+   "summary": "List task messages",
+   "pathParams": [
+    "taskId"
+   ],
+   "query": [
+    "after",
+    "limit"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.MessagePageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.archive",
+   "method": "POST",
+   "path": "/threads/{threadId}/archive",
+   "tag": "threads",
+   "summary": "Archive thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadArchivedEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.attachProject",
+   "method": "PUT",
+   "path": "/threads/{threadId}/project",
+   "tag": "threads",
+   "summary": "Attach project",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.AttachThreadProjectRequest",
+   "bodyRequired": true,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.create",
+   "method": "POST",
+   "path": "/threads",
+   "tag": "threads",
+   "summary": "Create thread",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.CreateThreadRequest",
+   "bodyRequired": true,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.detachProject",
+   "method": "DELETE",
+   "path": "/threads/{threadId}/project",
+   "tag": "threads",
+   "summary": "Detach project",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.get",
+   "method": "GET",
+   "path": "/threads/{threadId}",
+   "tag": "threads",
+   "summary": "Get thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.join",
+   "method": "POST",
+   "path": "/threads/{threadId}/join",
+   "tag": "threads",
+   "summary": "Join thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.leave",
+   "method": "POST",
+   "path": "/threads/{threadId}/leave",
+   "tag": "threads",
+   "summary": "Leave thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "unknown",
+   "deprecated": false
+  },
+  {
+   "id": "threads.list",
+   "method": "GET",
+   "path": "/threads",
+   "tag": "threads",
+   "summary": "List threads",
+   "pathParams": [],
+   "query": [
+    "projectId",
+    "limit",
+    "cursor"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.pin",
+   "method": "POST",
+   "path": "/threads/pin",
+   "tag": "folders",
+   "summary": "Pin threads",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.PinThreadsRequest",
+   "bodyRequired": true,
+   "response": "Types.FileThreadsResultEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.read",
+   "method": "PUT",
+   "path": "/threads/{threadId}/read",
+   "tag": "threads",
+   "summary": "Mark thread read",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.ReadThreadRequest",
+   "bodyRequired": true,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.regenerateTitle",
+   "method": "POST",
+   "path": "/threads/{threadId}/regenerate-title",
+   "tag": "threads",
+   "summary": "Regenerate thread title",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.rename",
+   "method": "PATCH",
+   "path": "/threads/{threadId}",
+   "tag": "threads",
+   "summary": "Rename thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": "Types.RenameThreadRequest",
+   "bodyRequired": true,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.subscribe",
+   "method": "POST",
+   "path": "/threads/{threadId}/subscribe",
+   "tag": "threads",
+   "summary": "Subscribe to thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.takeover",
+   "method": "POST",
+   "path": "/threads/{threadId}/takeover",
+   "tag": "threads",
+   "summary": "Take over thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.unarchive",
+   "method": "POST",
+   "path": "/threads/{threadId}/unarchive",
+   "tag": "threads",
+   "summary": "Unarchive thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.unpin",
+   "method": "POST",
+   "path": "/threads/unpin",
+   "tag": "folders",
+   "summary": "Unpin threads",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": "Types.PinThreadsRequest",
+   "bodyRequired": true,
+   "response": "Types.FileThreadsResultEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.unread",
+   "method": "PUT",
+   "path": "/threads/{threadId}/unread",
+   "tag": "threads",
+   "summary": "Mark thread unread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "threads.unsubscribe",
+   "method": "POST",
+   "path": "/threads/{threadId}/unsubscribe",
+   "tag": "threads",
+   "summary": "Unsubscribe from thread",
+   "pathParams": [
+    "threadId"
+   ],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.ThreadEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "usage.balance",
+   "method": "GET",
+   "path": "/usage/balance",
+   "tag": "usage",
+   "summary": "Get usage balance",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.UsageBalanceEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "usage.get",
+   "method": "GET",
+   "path": "/usage",
+   "tag": "usage",
+   "summary": "Get usage report",
+   "pathParams": [],
+   "query": [
+    "from",
+    "to"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.UsageReportEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "usage.series",
+   "method": "GET",
+   "path": "/usage/series",
+   "tag": "usage",
+   "summary": "Get usage series",
+   "pathParams": [],
+   "query": [
+    "from",
+    "to",
+    "granularity",
+    "groupBy",
+    "userIds",
+    "projectIds",
+    "threadIds",
+    "models",
+    "limit",
+    "cursor"
+   ],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.UsageSeriesPageEncoded",
+   "deprecated": false
+  },
+  {
+   "id": "users.list",
+   "method": "GET",
+   "path": "/users",
+   "tag": "users",
+   "summary": "List organization users",
+   "pathParams": [],
+   "query": [],
+   "header": [],
+   "body": null,
+   "bodyRequired": false,
+   "response": "Types.UserListEncoded",
+   "deprecated": false
+  }
+ ]
+}

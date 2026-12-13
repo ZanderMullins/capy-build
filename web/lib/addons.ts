@@ -15,6 +15,12 @@ export interface AddonManifest {
   description: string
   tags: string[]
   author?: string
+  homepage?: string
+  repository?: string
+  /** Hooks the add-on wants to receive; the host only fires these names. */
+  hooks?: string[]
+  /** Capabilities the add-on declares so the host can warn before enabling. */
+  permissions?: Array<'network' | 'files' | 'automations' | 'reviews' | 'issues'>
   files: string[]
   install: { steps: InstallStep[]; env?: string[]; requires?: string[] }
   ui?: {

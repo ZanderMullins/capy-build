@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { AddonManager } from './addons'
+import { UpdateService } from './updater'
 import { CapyApiError, CapyClient } from './capy/client'
 import { ThreadStream } from './capy/stream'
 import { SecretStore, SettingsStore } from './store'
@@ -14,6 +15,7 @@ const settings = new SettingsStore()
 const secrets = new SecretStore()
 const addons = new AddonManager()
 const streams = new Map<string, ThreadStream>()
+const updates = new UpdateService(process.env.CAPY_UPDATE_CHANNEL ?? 'stable')
 
 let mainWindow: BrowserWindow | null = null
 
@@ -98,6 +100,33 @@ function buildMenu(): void {
       ],
     },
     {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'Check for Updates…',
+          click: () => {
+            void updates.check().then((status) => {
+              if (status.state === 'current') {
+                void dialog.showMessageBox({
+                  type: 'info',
+                  message: 'Capy Build ' + status.version + ' is up to date.',
+                  buttons: ['Nice'],
+                })
+              } else if (status.state === 'error') {
+                void dialog.showMessageBox({ type: 'error', message: 'Update check failed', detail: status.message })
+              }
+            })
+          },
+        },
+        { type: 'separator' },
+        { label: 'Version ' + app.getVersion(), enabled: false },
+        {
+          label: 'Release notes',
+          click: () => void shell.openExternal('https://github.com/ZanderMullins/capy-build/releases'),
+        },
+      ],
+    },
+    {
       label: 'View',
       submenu: [
         { role: 'reload' },
@@ -120,6 +149,7 @@ app.whenReady().then(() => {
   buildMenu()
   registerIpc()
   createWindow()
+  void updates.start()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -133,6 +163,7 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   for (const stream of streams.values()) stream.stop()
   streams.clear()
+  updates.stop()
 })
 
 function registerIpc(): void {

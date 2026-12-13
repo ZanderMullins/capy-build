@@ -4,6 +4,7 @@ import { Aurora } from './components/Aurora'
 import { CommandPalette } from './components/CommandPalette'
 import { Shortcuts } from './components/Shortcuts'
 import { Toasts } from './components/Toasts'
+import { UpdateBanner } from './components/UpdateBanner'
 import { AppearanceView } from './views/AppearanceView'
 import { ArmorView } from './views/ArmorView'
 import { AutomationsView } from './views/AutomationsView'
@@ -122,6 +123,7 @@ export function App() {
       </div>
       <CommandPalette />
       <Shortcuts open={shortcuts} onClose={() => setShortcuts(false)} />
+      <UpdateBanner />
       <Toasts />
     </>
   )

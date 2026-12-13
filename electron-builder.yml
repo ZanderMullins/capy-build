@@ -31,3 +31,13 @@ win:
   target:
     - nsis
     - portable
+
+# Auto-update feed: a tagged release publishes latest*.yml next to the installers,
+# and electron-updater on every install follows that feed.
+publish:
+  provider: github
+  owner: ZanderMullins
+  repo: capy-build
+  releaseType: release
+
+generateUpdatesFilesForAllChannels: true

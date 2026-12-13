@@ -65,6 +65,16 @@ contextBridge.exposeInMainWorld('capy', {
     toggle: (slug: string, enabled: boolean) => invoke('addons:toggle', slug, enabled),
     ui: () => invoke('addons:ui'),
   },
+  updates: {
+    status: () => invoke('update:status'),
+    check: () => invoke('update:check'),
+    install: () => invoke('update:install'),
+    onStatus: (callback: (status: unknown) => void) => {
+      const listener = (_event: unknown, status: unknown) => callback(status)
+      ipcRenderer.on('update:status', listener)
+      return () => ipcRenderer.removeListener('update:status', listener)
+    },
+  },
   app: {
     openExternal: (url: string) => invoke('app:open-external', url),
     showInFolder: (path: string) => invoke('app:show-item', path),

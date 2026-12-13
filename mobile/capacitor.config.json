@@ -1,0 +1,27 @@
+{
+  "appId": "app.capybuild.mobile",
+  "appName": "Capy Build",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://build.failure.fail",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "always",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#fdf4e2",
+      "showSpinner": false
+    }
+  }
+}

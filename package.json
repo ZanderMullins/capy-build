@@ -1,7 +1,7 @@
 {
   "name": "capy-build",
   "productName": "Capy Build",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Desktop-first builder client for the Capy agent platform",
   "license": "MIT",
   "author": {
@@ -21,7 +21,15 @@
     "dist:mac": "npm run build && electron-builder --mac --config electron-builder.yml",
     "dist:win": "npm run build && electron-builder --win --config electron-builder.yml",
     "dist:dir": "npm run build && electron-builder --dir --config electron-builder.yml",
-    "mock": "node scripts/mock-api.mjs"
+    "mock": "node scripts/mock-api.mjs",
+    "cli": "node cli/capy-build.mjs",
+    "api:gen": "node scripts/gen-openapi.mjs",
+    "api:check": "node scripts/check-contract.mjs",
+    "test:web": "npm --prefix web run test",
+    "release": "npm run build && electron-builder --publish always"
+  },
+  "bin": {
+    "capy-build": "cli/capy-build.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -30,6 +38,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^32.2.7",
     "electron-builder": "^25.1.8",
+    "electron-updater": "^6.3.9",
     "esbuild": "^0.24.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

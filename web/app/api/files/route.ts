@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         'Content-Type': describe[index].mediaType,
         'Content-Length': String(bytes.byteLength),
       },
-      body: bytes,
+      body: new Uint8Array(bytes),
     })
     if (!put.ok) {
       return NextResponse.json({ error: `Upload of ${file.name} failed (${put.status}).` }, { status: 502 })

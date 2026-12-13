@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Capy Build</string>
+    <string name="title_activity_main">Capy Build</string>
+    <string name="package_name">app.capybuild.mobile</string>
+    <string name="custom_url_scheme">app.capybuild.mobile</string>
+</resources>
