@@ -154,15 +154,16 @@ function streamThread(res, thread) {
     [
       3000,
       () => {
-        const entry = {
-          id: id('01JLIVE'),
+        const existing = (messages[thread.id] ?? []).find((message) => message.id === 'live-' + thread.id)
+        const entry = existing ?? {
+          id: 'live-' + thread.id,
           source: 'assistant',
           callId: 'toolu_live_2',
           text: 'Tests are green. Wiring the CSV export next, then I will screenshot the upload flow.',
           model: 'claude-sonnet-4-5',
           createdAt: now(),
         }
-        messages[thread.id] = [...(messages[thread.id] ?? []), entry]
+        if (!existing) messages[thread.id] = [...(messages[thread.id] ?? []), entry]
         send('transcript', entry, entry.id)
         send('run', { phase: 'end' })
         send('status', { threadId: thread.id, status: 'idle' })
