@@ -1,0 +1,33 @@
+appId: app.capybuild.desktop
+productName: Capy Build
+copyright: Copyright © 2026 ZanderMullins
+
+directories:
+  output: release
+  buildResources: resources
+
+files:
+  - out/**/*
+  - registry/**/*
+  - package.json
+
+asar: true
+npmRebuild: false
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Development
+  maintainer: ZanderMullins
+
+mac:
+  target:
+    - dmg
+    - zip
+  category: public.app-category.developer-tools
+
+win:
+  target:
+    - nsis
+    - portable

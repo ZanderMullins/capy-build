@@ -1,0 +1,10 @@
+{
+  "name": "Nightly standup",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 8 * * *",
+    "timezone": "local"
+  },
+  "prompt": "Review yesterday's builds in this workspace. Report: what shipped (with links), what is blocked, what needs a human decision, and the total spend by thread. Keep it under 200 words.",
+  "modelHint": "cheap"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Contract guard",
+  "version": "2.0.0",
+  "kind": "tool",
+  "description": "A CLI that diffs your OpenAPI document against the last release and fails when a breaking change slips in.",
+  "tags": [
+    "api",
+    "openapi",
+    "cli",
+    "ci"
+  ],
+  "author": "community",
+  "files": [
+    "use.md"
+  ],
+  "install": {
+    "steps": [
+      {
+        "kind": "command",
+        "command": "npx -y @redocly/cli lint openapi.json",
+        "note": "Lints the contract"
+      },
+      {
+        "kind": "note",
+        "note": "Wire the linter into CI as a required check"
+      }
+    ],
+    "requires": [
+      "node"
+    ]
+  }
+}

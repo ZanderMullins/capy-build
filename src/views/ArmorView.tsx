@@ -1,0 +1,198 @@
+import { useMemo } from 'react'
+import { creditsToDollars } from '../lib/feed'
+import { money, relativeTime, shortId } from '../lib/format'
+import { useStore } from '../lib/store'
+import { Icon } from '../components/Icon'
+import { SpendChart } from '../components/SpendChart'
+
+export function ArmorView() {
+  const balance = useStore((state) => state.balance)
+  const series = useStore((state) => state.series)
+  const report = useStore((state) => state.report)
+  const settings = useStore((state) => state.settings)
+  const models = useStore((state) => state.models)
+  const threads = useStore((state) => state.threads)
+  const usageError = useStore((state) => state.usageError)
+  const refresh = useStore((state) => state.refreshUsage)
+  const updateSettings = useStore((state) => state.updateSettings)
+
+  const perThread = useMemo(() => {
+    if (!series) return []
+    const totals = new Map<string, number>()
+    for (const item of series.items) {
+      const id = item.dimensions.threadId
+      if (!id || id === 'private') continue
+      totals.set(id, (totals.get(id) ?? 0) + item.billedDollars)
+    }
+    return [...totals.entries()]
+      .map(([id, dollars]) => ({
+        id,
+        dollars,
+        title: threads.find((thread) => thread.id === id)?.title ?? `Thread ${shortId(id)}`,
+        status: threads.find((thread) => thread.id === id)?.status ?? null,
+        updated: threads.find((thread) => thread.id === id)?.updatedAt ?? null,
+      }))
+      .sort((a, b) => b.dollars - a.dollars)
+      .slice(0, 12)
+  }, [series, threads])
+
+  const liveCost = useMemo(
+    () =>
+      threads.reduce((sum, thread) => sum + creditsToDollars(thread.usage?.totalCredits ?? 0), 0),
+    [threads],
+  )
+
+  const expensiveModel = useMemo(() => {
+    const mechanical = settings.mechanicalModelId
+    const active = threads.filter((thread) => thread.status === 'working' && thread.lastModelId)
+    const candidates = new Set(active.map((thread) => thread.lastModelId as string))
+    return [...candidates].filter((modelId) => modelId !== mechanical)
+  }, [threads, settings.mechanicalModelId])
+
+  return (
+    <section className="page">
+      <header className="page-head">
+        <div>
+          <h1>Token armor</h1>
+          <p className="muted">Live balance, per-thread cost, daily spend, and routing hints that keep cheap work cheap.</p>
+        </div>
+        <button className="ghost-button" onClick={() => void refresh()} type="button">
+          <Icon name="refresh" size={15} />
+          Refresh
+        </button>
+      </header>
+
+      {usageError ? <div className="banner banner-warn">{usageError}</div> : null}
+
+      <div className="stat-row">
+        <div className="stat">
+          <span className="stat-label">Credit left</span>
+          <span className="stat-value">
+            {balance ? (balance.unlimited ? 'Unlimited' : money(balance.remainingDollars)) : '—'}
+          </span>
+          <span className="stat-foot muted small">
+            {balance?.periodEnd ? `renews ${new Date(balance.periodEnd).toLocaleDateString()}` : 'no billing period'}
+          </span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Billed this window</span>
+          <span className="stat-value">{money(report?.totals.billedDollars ?? 0)}</span>
+          <span className="stat-foot muted small">
+            {report ? `${report.from} → ${report.to}` : 'no window yet'}
+          </span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Tokens in / out</span>
+          <span className="stat-value">
+            {report
+              ? `${Math.round(report.tokens.inputTokens / 1000)}k / ${Math.round(report.tokens.outputTokens / 1000)}k`
+              : '—'}
+          </span>
+          <span className="stat-foot muted small">cache reads count toward model spend</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Live thread cost</span>
+          <span className="stat-value">{money(liveCost)}</span>
+          <span className="stat-foot muted small">{threads.length} builds tracked</span>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Daily spend</h2>
+          <span className="muted small">{series ? `${series.items.length} buckets · ${series.currency}` : 'no data'}</span>
+        </div>
+        <SpendChart series={series} threshold={settings.costAlertThreshold} />
+      </div>
+
+      <div className="two-col">
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Per-thread cost</h2>
+            <span className="muted small">this window</span>
+          </div>
+          {perThread.length ? (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Build</th>
+                  <th>Status</th>
+                  <th className="right">Spend</th>
+                </tr>
+              </thead>
+              <tbody>
+                {perThread.map((row) => (
+                  <tr key={row.id}>
+                    <td>
+                      <span className="table-title">{row.title}</span>
+                      <span className="muted small block">{row.updated ? relativeTime(row.updated) : shortId(row.id)}</span>
+                    </td>
+                    <td className="muted small">{row.status ?? '—'}</td>
+                    <td className="right mono-cost">{money(row.dollars)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="list-note">No per-thread spend in this window.</div>
+          )}
+        </div>
+
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Routing hints</h2>
+            <span className="muted small">mechanical subtasks</span>
+          </div>
+          <p className="panel-body muted small">
+            Send formatting, renames, boilerplate, and test fixtures to the cheap model. Keep the strong model for design
+            and debugging.
+          </p>
+          <label className="field">
+            <span className="field-label">Cheap model for mechanical work</span>
+            <select
+              value={settings.mechanicalModelId ?? ''}
+              onChange={(event) => void updateSettings({ mechanicalModelId: event.target.value || null })}
+            >
+              <option value="">Not set</option>
+              {models.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {expensiveModel.length ? (
+            <div className="hint-card">
+              <strong>{expensiveModel.length} running build{expensiveModel.length > 1 ? 's' : ''} on a non-cheap model</strong>
+              <span className="muted small">
+                {expensiveModel.join(', ')} — consider steering mechanical steps to{' '}
+                {settings.mechanicalModelId ?? 'a cheaper model'}.
+              </span>
+            </div>
+          ) : (
+            <div className="hint-card hint-good">
+              <strong>Routing looks healthy</strong>
+              <span className="muted small">No running build is straying from your mechanical routing pick.</span>
+            </div>
+          )}
+
+          <label className="field">
+            <span className="field-label">Alert me when a build passes</span>
+            <div className="inline-field">
+              <span className="prefix">$</span>
+              <input
+                type="number"
+                min={0}
+                step={0.5}
+                value={settings.costAlertThreshold}
+                onChange={(event) => void updateSettings({ costAlertThreshold: Number(event.target.value) || 0 })}
+              />
+            </div>
+            <span className="field-hint">A toast fires once per build when its spend crosses this line.</span>
+          </label>
+        </div>
+      </div>
+    </section>
+  )
+}

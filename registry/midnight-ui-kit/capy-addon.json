@@ -1,0 +1,116 @@
+{
+  "name": "Midnight UI kit",
+  "version": "1.0.0",
+  "kind": "ui",
+  "description": "A high-contrast dark skin plus palette commands and a thread-header panel for Capy Build itself.",
+  "tags": [
+    "theme",
+    "ui",
+    "palette"
+  ],
+  "author": "capy-build",
+  "files": [
+    "capy-addon.json"
+  ],
+  "install": {
+    "steps": [
+      {
+        "kind": "note",
+        "note": "Adds a theme, palette commands, and a header panel to the client"
+      }
+    ]
+  },
+  "ui": {
+    "theme": {
+      "id": "midnight-ink",
+      "label": "Midnight Ink",
+      "base": "dark",
+      "tokens": {
+        "--bg": "#070910",
+        "--bg-deep": "#04060b",
+        "--panel": "#0d1120",
+        "--panel-2": "#131a2c",
+        "--panel-3": "#1b2438",
+        "--border": "#1e2740",
+        "--border-strong": "#2c3a5c",
+        "--text": "#eef2ff",
+        "--muted": "#8b96b5",
+        "--faint": "#5a6480",
+        "--accent": "#8b7dff",
+        "--accent-2": "#39e0c0",
+        "--accent-soft": "rgba(139, 125, 255, 0.16)",
+        "--code-bg": "#080b14"
+      }
+    },
+    "palettes": [
+      {
+        "id": "audit-build",
+        "label": "Audit the open build",
+        "keywords": [
+          "audit",
+          "review",
+          "cost"
+        ],
+        "action": {
+          "kind": "insert-prompt",
+          "text": "Audit this build: what is unverified, what is fragile, and what would you change before shipping? Be specific about files."
+        }
+      },
+      {
+        "id": "cheap-pass",
+        "label": "Route mechanical work to the cheap model",
+        "keywords": [
+          "cost",
+          "model",
+          "routing"
+        ],
+        "action": {
+          "kind": "navigate",
+          "view": "armor"
+        }
+      },
+      {
+        "id": "open-docs",
+        "label": "Open the Capy API reference",
+        "keywords": [
+          "docs",
+          "api"
+        ],
+        "action": {
+          "kind": "open-url",
+          "url": "https://docs.capy.ai/api-reference/overview"
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "build-cost",
+        "title": "Build spend",
+        "slot": "thread-header",
+        "widget": {
+          "kind": "stat",
+          "label": "This thread",
+          "source": "thread-cost"
+        }
+      },
+      {
+        "id": "builder-prompts",
+        "title": "Builder prompts",
+        "slot": "sidebar-footer",
+        "widget": {
+          "kind": "prompt-palette",
+          "prompts": [
+            {
+              "label": "Tighten the tests",
+              "text": "Tighten the tests around the last change: cover the edge cases you skipped and prove them."
+            },
+            {
+              "label": "Cut the scope",
+              "text": "Cut this build down to the smallest slice that is genuinely useful today. Tell me what you dropped."
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

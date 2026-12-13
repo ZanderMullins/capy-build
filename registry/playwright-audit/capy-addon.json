@@ -1,0 +1,35 @@
+{
+  "name": "Playwright auditor",
+  "version": "1.0.3",
+  "kind": "mcp",
+  "description": "Drive a real browser from the agent: click through a build, capture screenshots, read the console, and assert the UI actually works.",
+  "tags": [
+    "browser",
+    "testing",
+    "screenshots",
+    "mcp"
+  ],
+  "author": "community",
+  "files": [
+    "mcp.json",
+    "README.md"
+  ],
+  "install": {
+    "steps": [
+      {
+        "kind": "write",
+        "from": "mcp.json",
+        "to": ".capy/mcp/playwright.json",
+        "note": "Registers the Playwright MCP server"
+      },
+      {
+        "kind": "command",
+        "command": "npx -y @playwright/mcp@latest --version",
+        "note": "Warms the package cache"
+      }
+    ],
+    "requires": [
+      "node"
+    ]
+  }
+}

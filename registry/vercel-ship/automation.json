@@ -1,0 +1,7 @@
+{
+  "name": "Vercel ship",
+  "trigger": {
+    "kind": "manual"
+  },
+  "prompt": "Build, verify, and deploy this project to a Vercel preview."
+}

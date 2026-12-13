@@ -1,0 +1,37 @@
+{
+  "name": "Ship it",
+  "version": "1.2.0",
+  "kind": "playbook",
+  "description": "The end-to-end ship loop: run the narrowest real check, commit in small slices, open a PR, watch CI, and reply with the evidence.",
+  "tags": [
+    "git",
+    "pull-request",
+    "ci",
+    "workflow"
+  ],
+  "author": "capy-build",
+  "homepage": "https://docs.capy.ai/api-reference/overview",
+  "files": [
+    "playbook.md",
+    "prompts/ship-pr.md"
+  ],
+  "install": {
+    "steps": [
+      {
+        "kind": "write",
+        "from": "playbook.md",
+        "to": "playbooks/ship-it.md",
+        "note": "Writes the ship playbook into the workspace"
+      },
+      {
+        "kind": "write",
+        "from": "prompts/ship-pr.md",
+        "to": "playbooks/ship-it-pr-prompt.md",
+        "note": "Writes the PR prompt template"
+      }
+    ],
+    "requires": [
+      "git"
+    ]
+  }
+}
