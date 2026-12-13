@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/lib/store'
-import { Capybara } from '@/components/Capybara'
+import { CapyArt, CapyMark } from '@/components/Brand'
 import { Icon } from '@/components/Icon'
 
 export default function LoginPage() {
@@ -31,13 +31,16 @@ export default function LoginPage() {
       </div>
       <div className="login">
         <div className="login-card">
+          <div className="login-hero">
+            <CapyArt />
+          </div>
           <div className="brand brand-large">
             <span className="brand-mark">
-              <Capybara size={30} mood="happy" />
+              <CapyMark size={30} />
             </span>
             <div>
               <h1>Capy Build</h1>
-              <p className="muted">The builder's front door for the Capy agent platform.</p>
+              <p className="muted">Your capybara for the Capy agent platform.</p>
             </div>
           </div>
 

@@ -4,7 +4,7 @@ import type { ThreadFeed } from '@/lib/feed'
 import { clockTime } from '@/lib/format'
 import { Markdown } from './Markdown'
 import { Icon } from './Icon'
-import { Capybara } from './Capybara'
+import { CapyFaceImg } from './Brand'
 import { useApp } from '@/lib/store'
 
 function MessageRow({ message }: { message: Message }) {
@@ -80,7 +80,7 @@ function MessageRow({ message }: { message: Message }) {
       <div className="row-meta">
         <span className="row-who-row">
           <span className="capy-avatar">
-            <Capybara size={19} alive={false} />
+            <CapyFaceImg size={20} />
           </span>
           <span className="row-who">Capy</span>
         </span>
@@ -146,7 +146,7 @@ export function Transcript({ feed, onLoadOlder }: { feed: ThreadFeed; onLoadOlde
             <div className="row-meta">
               <span className="row-who-row">
                 <span className="capy-avatar">
-                  <Capybara size={19} mood="work" alive={false} />
+                  <CapyFaceImg face="glasses" size={20} />
                 </span>
                 <span className="row-who">Capy</span>
               </span>

@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useApp, type View } from '@/lib/store'
 import { money } from '@/lib/format'
-import { Capybara } from '@/components/Capybara'
+import { CapyFaceImg, CapyMark } from '@/components/Brand'
 import { Icon } from '@/components/Icon'
 import { Palette } from '@/components/Palette'
 import { Toasts } from '@/components/Toasts'
@@ -89,7 +89,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <span />
         </div>
         <div className="splash">
-          <Capybara size={64} mood="think" />
+          <CapyFaceImg size={76} />
           <p className="muted">Waking the capybara…</p>
         </div>
       </>
@@ -112,7 +112,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Icon name="menu" size={18} />
           </button>
           <span className="topbar-logo">
-            <Capybara size={22} />
+            <CapyMark size={24} />
           </span>
           <span className="topbar-title">Capy Build</span>
           <div className="topbar-actions">
@@ -127,7 +127,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <nav className="rail">
           <Link className="rail-logo" href="/builds" title="Capy Build">
-            <Capybara size={34} />
+            <CapyMark size={30} />
           </Link>
           {NAV.map((item) => (
             <Link

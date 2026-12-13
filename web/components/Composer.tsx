@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/lib/store'
 import type { Delivery } from '@/lib/types'
 import { money } from '@/lib/format'
-import { Capybara } from './Capybara'
+import { CapyFaceImg } from './Brand'
 import { Icon } from './Icon'
 
 const MODES: Array<{ id: Delivery; icon: string; label: string; hint: string }> = [
@@ -246,7 +246,7 @@ export function Composer() {
               ))
             ) : (
               <div className="tool-menu-empty">
-                <Capybara size={28} mood="sleep" alive={false} />
+                <CapyFaceImg face="detective" size={30} />
                 <span>No playbooks installed yet.</span>
               </div>
             )}

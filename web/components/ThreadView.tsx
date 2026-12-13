@@ -5,7 +5,7 @@ import { creditsToDollars } from '@/lib/types'
 import { money, relativeTime } from '@/lib/format'
 import { useApp } from '@/lib/store'
 import { Composer } from './Composer'
-import { Capybara } from './Capybara'
+import { CapyFaceImg } from './Brand'
 import { Icon } from './Icon'
 import { Inspector } from './Inspector'
 import { StatusPill } from './StatusPill'
@@ -33,7 +33,7 @@ export function ThreadView({ threadId }: { threadId: string }) {
     return (
       <div className="empty-state">
         <div className="empty-mark">
-          <Capybara size={72} mood="think" />
+          <CapyFaceImg size={72} />
         </div>
         <p className="muted">Opening thread…</p>
       </div>

@@ -1,14 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { Capybara } from '@/components/Capybara'
+import { CapyArt } from '@/components/Brand'
 import { Icon } from '@/components/Icon'
 
 export default function BuildsPage() {
   return (
     <div className="empty-state">
-      <div className="empty-mark">
-        <Capybara size={84} mood="sleep" />
+      <div className="empty-mark capy-empty">
+        <CapyArt />
       </div>
       <h2>Nothing is running yet</h2>
       <p className="muted">Choose a build from the list, or start a new one from a recipe.</p>

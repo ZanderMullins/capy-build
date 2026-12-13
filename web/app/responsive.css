@@ -186,9 +186,7 @@
     border-radius: 9px;
     display: grid;
     place-items: center;
-    font-size: 16px;
-    color: #05070c;
-    background: linear-gradient(145deg, var(--accent), var(--accent-2));
+    flex-shrink: 0;
   }
 
   .topbar-title {
@@ -283,32 +281,6 @@
     max-width: 100%;
   }
 
-  .row-tool {
-    font-size: 12px;
-  }
-
-  .composer {
-    padding: 10px 12px 12px;
-  }
-
-  .composer textarea {
-    min-height: 44px;
-    font-size: 15px;
-  }
-
-  .composer-actions {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .composer-left {
-    flex-wrap: wrap;
-  }
-
-  .mini-select {
-    max-width: 100%;
-  }
-
   .page {
     padding: 16px 14px 26px;
   }
@@ -365,6 +337,11 @@
     max-width: none;
   }
 
+  .toast {
+    background: var(--panel);
+    box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
+  }
+
   .detail-sub {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -374,11 +351,6 @@
 
   .detail-sub::-webkit-scrollbar {
     display: none;
-  }
-
-  .toast {
-    background: var(--panel);
-    box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.9);
   }
 
   .detail-sub .muted.small {
@@ -405,11 +377,48 @@
     align-items: flex-start;
     gap: 12px;
   }
+
+  .composer {
+    padding: 8px 10px 10px;
+  }
+
+  .composer-input textarea {
+    font-size: 15px;
+  }
+
+  .tool-wide span {
+    max-width: 74px;
+  }
+
+  .token-estimate {
+    display: none;
+  }
+
+  .composer-foot {
+    display: none;
+  }
+
+  .login-hero .capy-art {
+    width: 148px;
+  }
+
+  .capy-empty .capy-art {
+    width: 130px;
+  }
 }
 
 @media (max-width: 420px) {
   .stat-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tool-wide span,
+  .tool-caret {
+    display: none;
+  }
+
+  .tool-wide {
+    padding: 0 8px;
   }
 }
 
@@ -496,13 +505,6 @@
   font-family: var(--sans);
 }
 
-.env-missing {
-  color: var(--warn);
-  font-size: 11px;
-  font-family: var(--sans);
-}
-
-/* message edit affordance */
 .row-edit {
   position: absolute;
   top: 0;
@@ -531,17 +533,7 @@
   justify-content: flex-end;
 }
 
-/* command palette search results */
-.palette-group {
-  padding: 8px 12px 4px;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--faint);
-}
-
-
-/* ================= the inner capybara ================= */
+/* ================= the capybara ================= */
 
 :root {
   --capy-fur: #c08f63;
@@ -550,12 +542,6 @@
   --capy-muzzle: #f2ddc6;
   --capy-ear-inner: #d8a87b;
   --capy-ink: #2b201a;
-}
-
-[data-base='light'] {
-  --capy-fur: #c99a6f;
-  --capy-fur-dark: #a3744d;
-  --capy-ink: #241a14;
 }
 
 .capy {
@@ -567,10 +553,6 @@
   animation: capy-blink 6.5s infinite;
   transform-box: fill-box;
   transform-origin: center;
-}
-
-.capy-alive:hover .capy-eye {
-  animation-duration: 1.6s;
 }
 
 @keyframes capy-blink {
@@ -585,112 +567,10 @@
   }
 }
 
-.capy-zzz {
-  animation: capy-float 3.4s ease-in-out infinite;
-}
-
-@keyframes capy-float {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 0.7;
-    transform: translateY(-2px);
-  }
-}
-
-.capy-mark {
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--capy-fur) 40%, transparent), transparent);
-  box-shadow: var(--inset);
-}
-
-.brand-mark .capy,
-.rail-logo .capy,
-.topbar-logo .capy {
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
-}
-
-.rail-logo,
-.topbar-logo {
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--glass-line-strong);
-  box-shadow: var(--inset), 0 10px 24px -16px rgba(0, 0, 0, 0.8);
-  color: inherit;
-  font-size: 0;
-}
-
-.rail-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-}
-
-.rail-logo .capy {
-  transform: scale(1.02);
-}
-
-.empty-mark {
-  opacity: 1;
-  font-size: 0;
-  margin-bottom: 6px;
-}
-
-.empty-state h2 {
-  margin-top: 4px;
-}
-
-.capy-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--glass-line);
-  flex-shrink: 0;
-}
-
-.row-who-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.capy-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-}
-
-.capy-hero p {
-  font-size: 13px;
-  color: var(--muted);
-  max-width: 320px;
-}
-
-.capy-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 5px;
-  border-radius: 999px;
-  border: 1px solid var(--glass-line);
-  background: rgba(255, 255, 255, 0.04);
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
 .capy-typing {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   color: var(--faint);
   font-size: 11.5px;
 }
@@ -722,6 +602,122 @@
   }
 }
 
+.empty-mark {
+  opacity: 1;
+  font-size: 0;
+  margin-bottom: 6px;
+}
+
+.row-who-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.copy-button {
+  opacity: 0;
+  transition: opacity 140ms var(--ease);
+}
+
+.row-assistant:hover .copy-button {
+  opacity: 1;
+}
+
+/* ================= real mascot ================= */
+
+.capy-mark-img,
+.capy-face {
+  display: block;
+  user-select: none;
+}
+
+.rail-logo .capy-mark-img,
+.topbar-logo .capy-mark-img,
+.brand-mark .capy-mark-img {
+  filter: none;
+}
+
+/* the mark is black line art on white: give it its own tile instead of inverting */
+.rail-logo,
+.topbar-logo,
+.brand-mark {
+  background: #fff;
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+.rail-logo {
+  box-shadow: var(--inset), 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+}
+
+.capy-face {
+  border-radius: 50%;
+  background: #fff;
+}
+
+.capy-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 1px solid var(--glass-line-strong);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.capy-avatar .capy-face {
+  width: 100%;
+  height: 100%;
+}
+
+.rail-logo,
+.topbar-logo,
+.brand-mark {
+  border: 1px solid var(--glass-line-strong);
+  box-shadow: var(--inset);
+  color: inherit;
+  font-size: 0;
+}
+
+.rail-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.login-hero {
+  display: flex;
+  justify-content: center;
+  margin: -4px 0 0;
+}
+
+.login-hero .capy-art {
+  width: min(196px, 50%);
+  filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.4));
+  animation: capy-sway 6s ease-in-out infinite;
+}
+
+@keyframes capy-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.2deg);
+  }
+}
+
+.capy-empty .capy-art {
+  width: 166px;
+  max-height: 200px;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.45));
+}
+
+.login-card {
+  max-width: 462px;
+}
 
 /* ================= composer v2: icon toolbar under the chat bar ================= */
 
@@ -971,54 +967,4 @@
   justify-content: space-between;
   padding: 7px 6px 0;
   gap: 10px;
-}
-
-/* assistant identity */
-
-.row-who-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.copy-button {
-  opacity: 0;
-  transition: opacity 140ms var(--ease);
-}
-
-.row-assistant:hover .copy-button {
-  opacity: 1;
-}
-
-@media (max-width: 720px) {
-  .composer {
-    padding: 8px 10px 10px;
-  }
-
-  .composer-input textarea {
-    font-size: 15px;
-  }
-
-  .tool-wide span {
-    max-width: 74px;
-  }
-
-  .token-estimate {
-    display: none;
-  }
-
-  .composer-foot {
-    display: none;
-  }
-}
-
-@media (max-width: 420px) {
-  .tool-wide span,
-  .tool-caret {
-    display: none;
-  }
-
-  .tool-wide {
-    padding: 0 8px;
-  }
 }
